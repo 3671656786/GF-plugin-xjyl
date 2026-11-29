@@ -296,6 +296,11 @@ textarea.xjl-input{resize:vertical;line-height:1.55;width:100%}
   .xjl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .xjl-cardlist{display:flex}
   .xjl-table-view{display:none}
+  /* 3.3.39：双栏容器在手机上强制单列（覆盖组件内联 gridTemplateColumns），防止玩家管理等页在手机上不可见 */
+  .xjl-players{display:block!important;grid-template-columns:1fr!important;min-height:0!important}
+  .xjl-players>*{width:100%!important;max-width:100%!important;box-sizing:border-box;margin-bottom:10px}
+  .xjl-grid2{display:block!important}
+  .xjl-grid2>*{width:100%!important;max-width:100%!important;box-sizing:border-box;margin-bottom:10px}
 }
 @media(max-height:520px) and (max-width:820px){
   .xjl-tabbar{padding:.25rem;bottom:.35rem}
@@ -2779,7 +2784,6 @@ h(
 
 function Settings({ api, toast }) {
   const [conf, setConf] = useState(null);
-  const [sharp, setSharp] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -2789,6 +2793,7 @@ function Settings({ api, toast }) {
   const [令牌状态, set令牌状态] = useState({ 已设置: false, 展示: "" });
   const [令牌busy, set令牌busy] = useState(false);
   const [令牌结果, set令牌结果] = useState("");
+  const [sharp, setSharp] = useState(null);   // 3.3.39：只读检测宿主 sharp
 
   const load = useCallback(() => {
     setLoading(true);
@@ -2797,7 +2802,6 @@ function Settings({ api, toast }) {
       .get("/config")
       .then((d) => {
         setConf((d && d.配置) || {});
-        setSharp((d && d.sharp) || null);
         set令牌状态({
           已设置: !!(d && d.GitHub令牌已设置),
           展示: String((d && d.GitHub令牌展示) || "")
@@ -2810,6 +2814,11 @@ function Settings({ api, toast }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // 3.3.39：只读检测宿主 sharp 是否可用
+  useEffect(() => {
+    api.get("/sharp").then((d) => setSharp(d || null)).catch(() => setSharp(null));
+  }, [api]);
 
   const set = (k, v) => setConf((prev) => Object.assign({}, prev || {}, { [k]: v }));
 
@@ -2861,7 +2870,7 @@ function Settings({ api, toast }) {
   return h(
     "section",
     null,
-    h(PageHead, { title: "设置", sub: "图片渲染、调试开关与 sharp 运行环境" }),
+    h(PageHead, { title: "设置", sub: "图片渲染与调试开关" }),
     loading && !conf
       ? h(Loading, null)
       : h(
@@ -2974,25 +2983,19 @@ function Settings({ api, toast }) {
           h(
             "div",
             { className: "xjl-card" },
-            h("h3", null, "sharp 运行环境"),
+            h("h3", null, "图片渲染（宿主 sharp）"),
             h(
               "div",
               { className: "xjl-kv" },
-              h("div", null, h("span", null, "状态"), h("b", null, sharp && sharp.已安装 ? "已安装" : "未安装")),
-              h("div", null, h("span", null, "版本"), h("b", null, (sharp && sharp.版本) || "—")),
-              h("div", null, h("span", null, "目录"), h("b", null, (sharp && sharp.目录) || "—"))
-            ),
-            h(
-              "div",
-              { className: "xjl-form-row" },
-              h("button", { type: "button", className: "xjl-btn xjl-ghost xjl-sm", onClick: load, disabled: busy }, "刷新状态")
+              h("div", null, h("span", null, "检测状态"), h("b", null, sharp === null ? "检测中…" : (sharp.可用 ? "✅ 宿主已提供" : "⚠️ 未检测到"))),
+              h("div", null, h("span", null, "版本"), h("b", null, (sharp && sharp.版本) || "—"))
             ),
             h(
               "p",
-              { className: "xjl-hint" },
-              sharp && sharp.已安装
-                ? "sharp 已就绪，图片渲染功能可正常使用。"
-                : "未检测到 sharp 时，插件会自动降级为纯文本输出；安装请使用主人指令或在控制台执行依赖安装。"
+              { className: "xjl-hint", style: { marginTop: 8 } },
+              sharp && sharp.可用
+                ? "宿主 sharp 可用，图片渲染正常。插件不再单独安装 sharp。"
+                : "图片渲染依赖宿主自带的 sharp。未检测到时会自动降级为纯文本输出；请在宿主（机器兔控制台）的插件运行环境 / 依赖管理中安装 sharp 后刷新本页。"
             )
           )
         )
@@ -3627,14 +3630,13 @@ function MessagesPanel({ api, toast }) {
 }
 
 /* ============================================================
- * 3.3.20 控制台升级：系统管理（细分倍率/批量发奖/资金/股票/清理/开关/sharp）
+ * 3.3.20 控制台升级：系统管理（细分倍率/批量发奖/资金/股票/清理/开关）
  * ============================================================ */
 function SystemPanel({ api, toast }) {
   const [rates, setRates] = useState(null);
   const [fund, setFund] = useState(null);
   const [stocks, setStocks] = useState([]);
   const [feature, setFeature] = useState(null);
-  const [sharp, setSharp] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   // 批量发奖表单
@@ -3656,7 +3658,6 @@ function SystemPanel({ api, toast }) {
     api.get("/economy").then((d) => setFund(d)).catch(() => {});
     api.get("/stocks").then((d) => setStocks((d && d.股票) || [])).catch(() => {});
     api.post("/server/feature", {}).then((d) => setFeature(d)).catch(() => {});
-    api.get("/sharp").then((d) => setSharp(d)).catch(() => {});
   }, [api]);
   useEffect(() => { load(); }, [load]);
 
@@ -3697,11 +3698,6 @@ function SystemPanel({ api, toast }) {
     if (typeof window !== "undefined" && !window.confirm("确认清理" + 域 + "？此操作不可撤销。")) return;
     setBusy(true); setErr("");
     api.post("/system/cleanup", { 域: 域 }).then(() => { toast && toast("已清理 " + 域); })
-      .catch((e) => setErr(e && e.message ? e.message : String(e))).finally(() => setBusy(false));
-  };
-  const installSharp = () => {
-    setBusy(true); setErr("");
-    api.post("/sharp/install", {}).then(() => { toast && toast("安装指令已触发，请稍后刷新状态"); load(); })
       .catch((e) => setErr(e && e.message ? e.message : String(e))).finally(() => setBusy(false));
   };
 
@@ -3765,8 +3761,7 @@ h("table", { className: "xjl-table min" },
       h("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" } },
         ["会话", "PVP", "旧基金"].map((d) => h("button", { key: d, type: "button", className: "xjl-btn xjl-danger xjl-sm", onClick: () => cleanup(d), disabled: busy }, "清理" + d)),
         h("span", { style: { width: 16 } }),
-        h("span", { className: "xjl-hint" }, "图片组件：" + (sharp && sharp.可用 !== undefined ? (sharp.可用 ? "sharp 已装 ✓" : "sharp 未装（回退纯 CSS）") : "检测中")),
-        h("button", { type: "button", className: "xjl-btn xjl-sm", onClick: installSharp, disabled: busy }, "安装 sharp")
+        h("span", { className: "xjl-hint" }, "图片渲染依赖宿主自带 sharp，检测状态见「设置」页；如需安装请到宿主插件运行环境处理")
       )
     ),
     h(ErrLine, { text: err })

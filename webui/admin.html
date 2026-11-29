@@ -266,7 +266,14 @@ textarea.xjl-input{resize:vertical;line-height:1.55;width:100%}
 @media(max-width:820px){
   .xjyl-admin{flex-direction:column;height:auto;min-height:100vh;max-height:none;overflow:visible}
   .xjl-side{display:none}
-  .xjl-main{width:100%;max-width:100%;box-sizing:border-box;overflow:visible;padding:14px 12px calc(var(--mobile-nav-h,4.25rem) + env(safe-area-inset-bottom,0px) + 1.75rem)}
+  /* 仅当 React 未挂载（无 TabBar）时保留原侧栏横条导航；React 挂载后由 TabBar 接管 */
+  .xjyl-admin:not(:has(.xjl-tabbar)) .xjl-side{display:flex;width:100%;flex:0 0 auto;flex-direction:row;align-items:center;gap:8px;padding:8px 10px;overflow-x:auto;border-right:0;border-bottom:1px solid rgba(255,255,255,.55);position:sticky;top:0;z-index:20}
+  .xjyl-admin:not(:has(.xjl-tabbar)) .xjl-brand{padding:0 4px;flex:0 0 auto}
+  .xjyl-admin:not(:has(.xjl-tabbar)) .xjl-brand small{display:none}
+  .xjyl-admin:not(:has(.xjl-tabbar)) .xjl-nav{flex-direction:row;flex:1;overflow-x:auto;gap:6px;padding-bottom:2px}
+  .xjyl-admin:not(:has(.xjl-tabbar)) .xjl-nav-item{padding:7px 11px;white-space:nowrap;flex:0 0 auto;width:auto}
+  .xjyl-admin:not(:has(.xjl-tabbar)) .xjl-nav-group,.xjyl-admin:not(:has(.xjl-tabbar)) .xjl-side-foot,.xjyl-admin:not(:has(.xjl-tabbar)) .xjl-acct-title{display:none}
+  .xjl-main{width:100%;max-width:100%;box-sizing:border-box;overflow:visible;padding:14px 12px calc(env(safe-area-inset-bottom,0px) + 1.75rem)}
   .xjl-main>section{width:100%;max-width:100%;box-sizing:border-box}
   .xjl-page-title{font-size:1.2rem}
   .xjl-tabbar{position:fixed;left:1rem;right:1rem;bottom:calc(.75rem + env(safe-area-inset-bottom,0px));z-index:40;display:flex;border-radius:1.25rem;padding:.45rem;gap:.25rem;justify-content:space-around;background:#ffffff47;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.42);box-shadow:0 16px 40px #0f172a29}
@@ -284,6 +291,11 @@ textarea.xjl-input{resize:vertical;line-height:1.55;width:100%}
   .xjl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .xjl-cardlist{display:flex}
   .xjl-table-view{display:none}
+  /* 3.3.39：双栏容器在手机上强制单列（覆盖组件内联 gridTemplateColumns），防止玩家管理等页在手机上不可见 */
+  .xjl-players{display:block!important;grid-template-columns:1fr!important;min-height:0!important}
+  .xjl-players>*{width:100%!important;max-width:100%!important;box-sizing:border-box;margin-bottom:10px}
+  .xjl-grid2{display:block!important}
+  .xjl-grid2>*{width:100%!important;max-width:100%!important;box-sizing:border-box;margin-bottom:10px}
 }
 @media(max-height:520px) and (max-width:820px){
   .xjl-tabbar{padding:.25rem;bottom:.35rem}
