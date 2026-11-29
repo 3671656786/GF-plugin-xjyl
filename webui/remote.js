@@ -268,6 +268,43 @@ textarea.xjl-input{resize:vertical;line-height:1.55;width:100%}
   .xjl-modal,.xjl-dialog,.xjl-panel{max-width:100vw;width:100%;box-sizing:border-box}
   .xjl-card,.xjl-panel,.xjl-stat{word-break:break-word;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
 }
+/* ============ 3.3.38 仿 kzt/wenda 手机排版：≤820px 侧栏隐藏 + 底部 TabBar ============
+ * 旧方案在 860px 把侧栏改成顶部横条，手机上「总览」竖排、账号挤右上（用户截图）。
+ * 现改为：≤820px 完全隐藏侧栏，主内容铺满视口，底部固定 5 tab + 「更多」抽屉。
+ * 断点：>820 桌面侧栏；≤820 手机/平板竖屏 tabbar；≤600 卡片表单/16px 输入。
+ */
+.xjl-tabbar{display:none}
+.xjl-more-mask{display:none}
+@media(max-width:820px){
+  .xjyl-admin{flex-direction:column;height:auto;min-height:100vh;max-height:none;overflow:visible}
+  .xjl-side{display:none}
+  .xjl-main{width:100%;max-width:100%;box-sizing:border-box;overflow:visible;padding:14px 12px calc(var(--mobile-nav-h,4.25rem) + env(safe-area-inset-bottom,0px) + 1.75rem)}
+  .xjl-main>section{width:100%;max-width:100%;box-sizing:border-box}
+  .xjl-page-title{font-size:1.2rem}
+  .xjl-tabbar{position:fixed;left:1rem;right:1rem;bottom:calc(.75rem + env(safe-area-inset-bottom,0px));z-index:40;display:flex;border-radius:1.25rem;padding:.45rem;gap:.25rem;justify-content:space-around;background:#ffffff47;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.42);box-shadow:0 16px 40px #0f172a29}
+  .xjl-tab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid transparent;background:transparent;border-radius:.9rem;padding:.6rem .25rem;min-height:44px;font:inherit;font-size:10px;font-weight:600;color:#64748b;cursor:pointer}
+  .xjl-tab.active{color:#0f766e;background:#14b8a633;border-color:#2dd4bf66}
+  .xjl-tab-ico{font-size:15px;line-height:1}
+  .xjl-more-mask{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:#0f172a47;backdrop-filter:blur(4px)}
+  .xjl-more-panel{width:min(460px,100%);max-height:76vh;overflow:auto;padding:18px;border-radius:18px;border:1px solid rgba(255,255,255,.45);background:#ffffffd1;backdrop-filter:blur(18px);box-shadow:0 18px 40px #0f172a2e;margin-bottom:calc(4.5rem + env(safe-area-inset-bottom,0px))}
+  .xjl-more-panel h3{margin:0 0 12px;font-size:15px;color:#0f172a}
+  .xjl-more-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+  .xjl-more-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:8px 4px;border:1px solid rgba(148,163,184,.3);border-radius:12px;background:#ffffff73;color:#334155;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+  .xjl-more-item.active{color:#0f766e;background:#14b8a61f;border-color:#2dd4bf73}
+  .xjl-input,.xjl-select,input,select,textarea{font-size:16px;min-height:44px;padding:9px 10px;max-width:100%;box-sizing:border-box}
+  .xjl-btn{min-height:44px;padding:10px 14px}
+  .xjl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .xjl-cardlist{display:flex}
+  .xjl-table-view{display:none}
+}
+@media(max-height:520px) and (max-width:820px){
+  .xjl-tabbar{padding:.25rem;bottom:.35rem}
+  .xjl-tab{padding:.35rem .2rem;min-height:38px}
+}
+@media(max-width:600px){
+  .xjl-stats{grid-template-columns:minmax(0,1fr)}
+  .xjl-tabbar{left:.5rem;right:.5rem}
+}
 `;
 
 function injectStyle() {
@@ -3934,6 +3971,7 @@ export default function Admin(props) {
   const [authed, setAuthed] = useState(() => !!readAuth());
   const [forceChange, setForceChange] = useState(false);
   const [showChange, setShowChange] = useState(false);
+  const [showMore, setShowMore] = useState(false);   // 3.3.38：手机底部 tabbar「更多」抽屉
 
   useEffect(() => {
     injectStyle();
@@ -4105,6 +4143,31 @@ export default function Admin(props) {
       h("div", { className: "xjl-side-foot" }, "接口：" + (apiBase || "同源根"))
     ),
     h("main", { className: "xjl-main" }, body),
+    /* 3.3.38：仿 kzt/wenda 的手机底部 tabbar —— ≤820px 侧栏隐藏，改由此导航 */
+    h(
+      "nav",
+      { className: "xjl-tabbar", "aria-label": "主导航" },
+      [["overview", "概览", "◫"], ["players", "玩家", "☻"], ["rankings", "排行", "♕"], ["system", "系统", "✚"]].map(([k, label, icon]) =>
+        h("button", { key: k, type: "button", className: "xjl-tab" + (view === k ? " active" : ""), onClick: () => { setView(k); setShowMore(false); } },
+          h("span", { className: "xjl-tab-ico" }, icon), h("span", null, label))
+      ),
+      h("button", { type: "button", className: "xjl-tab" + (showMore ? " active" : ""), onClick: () => setShowMore((v) => !v) },
+        h("span", { className: "xjl-tab-ico" }, "⋯"), h("span", null, "更多"))
+    ),
+    showMore
+      ? h("div", { className: "xjl-more-mask", onClick: () => setShowMore(false) },
+          h("div", { className: "xjl-more-panel", onClick: (e) => e.stopPropagation() },
+            h("h3", null, "全部功能"),
+            h("div", { className: "xjl-more-grid" },
+              nav.filter((x) => x[0]).map(([k, label, icon]) =>
+                h("button", { key: k, type: "button", className: "xjl-more-item" + (view === k ? " active" : ""), onClick: () => { setView(k); setShowMore(false); } },
+                  h("span", { className: "xjl-tab-ico" }, icon || "·"), h("span", null, label))
+              )
+            ),
+            h("button", { type: "button", className: "xjl-btn xjl-ghost", style: { width: "100%", marginTop: 12 }, onClick: () => setShowMore(false) }, "关闭")
+          )
+        )
+      : null,
     h("div", { className: "xjl-toast" + (toastText ? " show" : "") }, toastText),
     showChange
       ? h(
