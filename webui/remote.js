@@ -3239,15 +3239,22 @@ function kvCard(title, rows, badge) {
  */
 function responsiveTable(tableVNode, opts) {
   const o = opts || {};
-  const kids = (tableVNode && tableVNode.children) || [];
+  // 3.3.41：h() 的 children 可能是 map() 产生的嵌套数组，必须扁平化，
+  // 否则 tbody.children 里的 tr 被当成数组、type 为 undefined → 卡片列表全空（玩家管理页空白）。
+  const flat = (arr) => (Array.isArray(arr) ? arr : []).reduce((out, x) => {
+    if (Array.isArray(x)) out.push(...flat(x));
+    else if (x !== null && x !== undefined && x !== false) out.push(x);
+    return out;
+  }, []);
+  const kids = flat(tableVNode && tableVNode.children);
   const thead = kids.find((x) => x && x.type === "thead");
   const tbody = kids.find((x) => x && x.type === "tbody");
-  const headRow = thead && thead.children && thead.children[0];
-  const cols = ((headRow && headRow.children) || []).map((th, i) => {
-    const c = (th && th.children || []).find((x) => typeof x === "string");
+  const headRow = thead && flat(thead.children)[0];
+  const cols = flat(headRow && headRow.children).map((th, i) => {
+    const c = flat(th && th.children).find((x) => typeof x === "string");
     return c || "列" + (i + 1);
   });
-  const rows = ((tbody && tbody.children) || []).filter((x) => x && x.type === "tr");
+  const rows = flat(tbody && tbody.children).filter((x) => x && x.type === "tr");
   // 标题列优先级：显式指定 > 常见名称列 > 第2列 > 第1列
   const 名称列 = ["昵称", "称号", "股票", "名称", "名", "玩家", "角色", "用户"];
   let titleIdx = cols.indexOf(o.titleCol) >= 0 ? cols.indexOf(o.titleCol) : -1;
@@ -3263,7 +3270,7 @@ function responsiveTable(tableVNode, opts) {
       "div",
       { className: "xjl-cardlist" },
       rows.map((tr, i) => {
-        const tds = (tr.children || []).filter((x) => x && x.type === "td");
+        const tds = flat(tr.children).filter((x) => x && x.type === "td");
         const title = tds[titleIdx] && tds[titleIdx].children ? tds[titleIdx].children : "#" + (i + 1);
         return h(
           "div",
