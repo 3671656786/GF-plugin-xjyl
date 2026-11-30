@@ -225,8 +225,8 @@ textarea.xjl-input{resize:vertical;line-height:1.55;width:100%}
   .xjl-table.min,.xjl-table.wide{min-width:0;max-width:100%}
 }
 @media (max-width:600px){
-  html,body{margin:0;padding:0;width:100%;max-width:100%;-webkit-text-size-adjust:100%;overflow-x:clip}
-  #app{width:100%;height:auto;min-height:100vh}
+  /* 3.4.1：不再修改宿主 html/body/#app —— 全局选择器会破坏宿主滚动容器（导致整页无法滑动） */
+  .xjyl-admin{width:100%;max-width:100%;-webkit-text-size-adjust:100%}
   .xjyl-admin{display:block;width:100%;max-width:100%;height:auto;min-height:100vh;overflow:visible}
   /* 3.3.25 手机布局修复：父容器 display:block 后，侧栏必须显式改回纵向堆叠。
    * 旧代码在 860px 断点把侧栏设为 row，600px 只改 width 没重置方向，
@@ -317,11 +317,11 @@ textarea.xjl-input{resize:vertical;line-height:1.55;width:100%}
  * 放在最后 = 最高优先级，避免多断点互相打架（此前溢出的根因）。
  * ============================================================ */
 @media (max-width:820px){
-  html,body,#app{max-width:100%;overflow-x:hidden}
-  .xjyl-admin{max-width:100%;width:100%;overflow-x:hidden}
+  /* 3.4.1：只约束插件自身容器，不碰宿主 html/body/#app（否则整页无法滚动） */
+  .xjyl-admin{max-width:100%;width:100%;overflow-x:clip}
   /* 所有元素不得超出容器 */
   .xjyl-admin *,.xjyl-admin *::before,.xjyl-admin *::after{max-width:100%;box-sizing:border-box}
-  .xjl-main{width:100%;max-width:100%;overflow-x:hidden;padding-left:12px;padding-right:12px}
+  .xjl-main{width:100%;max-width:100%;overflow-x:clip;padding-left:12px;padding-right:12px}
   .xjl-main>section,.xjl-card,.xjl-panel,.xjl-stat{max-width:100%;width:100%;box-sizing:border-box}
   /* 长文本任意处换行，杜绝撑破 */
   .xjl-hint,.xjl-kv b,.xjl-log,.xjl-wrap,.xjl-im-msg,.xjl-im-msg-body,.xjl-card p,.xjl-card h3{overflow-wrap:anywhere;word-break:break-word}
