@@ -2148,22 +2148,24 @@ function kvCard(title, rows, badge) {
  */
 function responsiveTable(tableVNode, opts) {
   const o = opts || {};
-  // 3.3.41：h() 的 children 可能是 map() 产生的嵌套数组，必须扁平化，
-  // 否则 tbody.children 里的 tr 被当成数组、type 为 undefined → 卡片列表全空（玩家管理页空白）。
+  // 3.4.1：React 元素的子节点在 props.children，不在 element.children！
+  // 之前读 vnode.children 永远为空 → 所有表格的卡片视图全空（玩家/排行/日志等手机端空白）。
+  // 同时 map() 会产生嵌套数组，需要递归扁平化。
+  const kidsOf = (vnode) => flat(vnode && vnode.props && vnode.props.children);
   const flat = (arr) => (Array.isArray(arr) ? arr : []).reduce((out, x) => {
     if (Array.isArray(x)) out.push(...flat(x));
     else if (x !== null && x !== undefined && x !== false) out.push(x);
     return out;
   }, []);
-  const kids = flat(tableVNode && tableVNode.children);
+  const kids = kidsOf(tableVNode);
   const thead = kids.find((x) => x && x.type === "thead");
   const tbody = kids.find((x) => x && x.type === "tbody");
-  const headRow = thead && flat(thead.children)[0];
-  const cols = flat(headRow && headRow.children).map((th, i) => {
-    const c = flat(th && th.children).find((x) => typeof x === "string");
+  const headRow = thead && kidsOf(thead)[0];
+  const cols = flat(headRow && headRow.props && headRow.props.children).map((th, i) => {
+    const c = flat(th && th.props && th.props.children).find((x) => typeof x === "string");
     return c || "列" + (i + 1);
   });
-  const rows = flat(tbody && tbody.children).filter((x) => x && x.type === "tr");
+  const rows = kidsOf(tbody).filter((x) => x && x.type === "tr");
   // 标题列优先级：显式指定 > 常见名称列 > 第2列 > 第1列
   const 名称列 = ["昵称", "称号", "股票", "名称", "名", "玩家", "角色", "用户"];
   let titleIdx = cols.indexOf(o.titleCol) >= 0 ? cols.indexOf(o.titleCol) : -1;
@@ -2179,8 +2181,8 @@ function responsiveTable(tableVNode, opts) {
       "div",
       { className: "xjl-cardlist" },
       rows.map((tr, i) => {
-        const tds = flat(tr.children).filter((x) => x && x.type === "td");
-        const title = tds[titleIdx] && tds[titleIdx].children ? tds[titleIdx].children : "#" + (i + 1);
+        const tds = kidsOf(tr).filter((x) => x && x.type === "td");
+        const title = tds[titleIdx] && kidsOf(tds[titleIdx]).length ? kidsOf(tds[titleIdx]) : "#" + (i + 1);
         return h(
           "div",
           { className: "xjl-cardlist-item" + (i < 3 ? " top3" : ""), key: tr.key || i },
@@ -2194,7 +2196,7 @@ function responsiveTable(tableVNode, opts) {
               j === titleIdx ? null : h(
                 "div", { className: "xjl-cardlist-cell", key: j },
                 h("span", { className: "xjl-cardlist-k" }, cols[j] || "列" + (j + 1)),
-                h("span", { className: "xjl-cardlist-v" }, td.children)
+                h("span", { className: "xjl-cardlist-v" }, kidsOf(td))
               )
             ).filter(Boolean)
           )
