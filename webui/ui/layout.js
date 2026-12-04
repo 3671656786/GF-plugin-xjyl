@@ -6,9 +6,13 @@
 //  4) 触控友好：≤1024 的触控区间按钮 ≥44px、输入 16px 防 iOS 缩放
 //  5) 追加在原 CSS 之后注入，靠层叠覆盖旧的 9 个互相打架的断点块。
 export const LAYOUT_CSS = `
-/* ============ 基础：桌面优先（≥1181） ============ */
-.xjyl-admin{display:flex;flex-direction:row;width:100%;max-width:100%;height:100%;min-height:100vh;overflow:hidden}
-.xjl-side{width:214px;flex:0 0 214px;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+/* ============ 基础：桌面优先（≥1181） ============
+ * 3.4.9：照搬 wenda 已验证方案——桌面外壳 height:100%+overflow:hidden，
+ * 主内容 .xjl-main{overflow:auto} 内部滚动，侧栏 sticky 独立滚动。
+ * 手机断点（≤820）再改为外壳 height:auto+overflow:visible、main 也 visible，
+ * 让宿主 console-shell 的滚动容器接管整页滚动（避免嵌套滚动 → "无法移动"）。 */
+.xjyl-admin{display:flex;flex-direction:row;width:100%;max-width:100%;min-height:100%;height:100%;max-height:none;overflow:hidden}
+.xjl-side{position:sticky;top:0;align-self:flex-start;width:214px;flex:0 0 214px;height:100dvh;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;box-sizing:border-box}
 .xjl-main{flex:1 1 auto;width:auto;max-width:100%;min-width:0;overflow:auto}
 .xjl-tabbar{display:none}
 
@@ -33,12 +37,15 @@ export const LAYOUT_CSS = `
 /* ============ 手机 ≤820：隐藏侧栏，底部 TabBar，内容铺满单列 ============ */
 @media (max-width:820px){
   /* 根容器：纵向、高度自适应，滚动交给宿主（不创建局部滚动容器） */
-  .xjyl-admin{display:block;width:100%;max-width:100%;height:auto;min-height:100vh;overflow:visible}
+  .xjyl-admin{display:block;width:100%;max-width:100%;height:auto;min-height:100dvh;overflow:visible}
   /* 侧栏在手机端完全隐藏（导航交给底部 TabBar），彻底消除"竖条/错位"历史问题 */
   .xjl-side{display:none !important}
-  /* 主内容：铺满、底部留白给 TabBar，overflow-x 用 clip 不创建滚动容器 */
+  /* 主内容：铺满、底部留白给 TabBar */
+  /* 3.4.9（wenda 同款坑）：main 必须纯 overflow:visible。
+   * 之前写 overflow-x:clip 配合 overflow:visible，浏览器会把 overflow-y 算成 auto，
+   * 在宿主的 flex 滚动容器里形成嵌套滚动 → 页面"无法移动"。 */
   .xjl-main{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;
-    padding:12px 12px calc(76px + env(safe-area-inset-bottom,0px));overflow:visible;overflow-x:clip}
+    padding:12px 12px calc(76px + env(safe-area-inset-bottom,0px));overflow:visible}
   .xjl-main>section,.xjl-card,.xjl-panel,.xjl-stat,.xjl-table-wrap{width:100%;max-width:100%;box-sizing:border-box}
   /* 单列栅格 */
   .xjl-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
