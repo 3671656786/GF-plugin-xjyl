@@ -7,6 +7,7 @@ const { useState, useEffect, useMemo, useRef, useCallback } = React;
 // 3.4.0 模块化装配层：功能实现见 ./ui/core.js 与 ./ui/pages.js
 import { ATTR_DEFS, CSS, Confirm, CopyBtn, DEFAULT_API_BASE, EffectTags, Empty, EntryPanel, ErrLine, HourChart, INITIAL_PASSWORD, Loading, Overview, PWD_RULES, PageHead, RarityBadge, Stat, TitleChips, clearAuth, fmt, injectStyle, makeApi, normalizeFields, pwdIssues, rarityTone, readAuth, requestChangePassword, requestLogin, shortId, systemTitlesOf, useTitles, writeAuth } from "./ui/core.js?v=1795943400000";
 import { CommandPalette } from "./ui/cmdpalette.js?v=1795943400000";
+import { LAYOUT_CSS } from "./ui/layout.js?v=3480";
 import { ActivityPanel, ChangePasswordView, CommandsPanel, Dungeons, EconomyPanel, FarmPanel, LoginView, Logs, MessagesPanel, Multiplier, Owners, Players, PluginUpdate, Rankings, Settings, SystemPanel } from "./ui/pages.js?v=1795943400000";
 
 export default function Admin(props) {
@@ -39,6 +40,13 @@ export default function Admin(props) {
 
   useEffect(() => {
     injectStyle();
+    // 3.4.8：统一响应式布局系统，独立 style 标签注入，确保层叠在原 CSS 之后
+    if (typeof document !== "undefined" && !document.getElementById("xjyl-layout-style")) {
+      const el = document.createElement("style");
+      el.id = "xjyl-layout-style";
+      el.textContent = LAYOUT_CSS;
+      (document.head || document.body).appendChild(el);
+    }
   }, []);
 
   useEffect(() => {
