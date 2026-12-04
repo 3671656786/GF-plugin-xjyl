@@ -36,16 +36,16 @@ export const LAYOUT_CSS = `
 
 /* ============ 手机 ≤820：隐藏侧栏，底部 TabBar，内容铺满单列 ============ */
 @media (max-width:820px){
-  /* 根容器：纵向、高度自适应，滚动交给宿主（不创建局部滚动容器） */
-  .xjyl-admin{display:block;width:100%;max-width:100%;height:auto;min-height:100dvh;overflow:visible}
+  /* 3.4.11（真正根因）：宿主 PluginHostPage 的容器是 h-full + overflow:hidden，
+   * 它自己不滚动！所以插件必须自己滚 —— 根容器锁 100%，主内容 overflow-y:auto。
+   * 之前用 height:auto + overflow:visible 依赖宿主滚动 → 在插件页里完全滚不动。 */
+  .xjyl-admin{display:flex;flex-direction:column;width:100%;max-width:100%;height:100%;min-height:0;overflow:hidden}
   /* 侧栏在手机端完全隐藏（导航交给底部 TabBar），彻底消除"竖条/错位"历史问题 */
   .xjl-side{display:none !important}
   /* 主内容：铺满、底部留白给 TabBar */
-  /* 3.4.9（wenda 同款坑）：main 必须纯 overflow:visible。
-   * 之前写 overflow-x:clip 配合 overflow:visible，浏览器会把 overflow-y 算成 auto，
-   * 在宿主的 flex 滚动容器里形成嵌套滚动 → 页面"无法移动"。 */
-  .xjl-main{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;
-    padding:12px 12px calc(76px + env(safe-area-inset-bottom,0px));overflow:visible}
+  /* 主内容自己滚动（宿主容器 overflow:hidden 不会替我们滚） */
+  .xjl-main{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;flex:1 1 auto;min-height:0;
+    padding:12px 12px calc(76px + env(safe-area-inset-bottom,0px));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .xjl-main>section,.xjl-card,.xjl-panel,.xjl-stat,.xjl-table-wrap{width:100%;max-width:100%;box-sizing:border-box}
   /* 单列栅格 */
   .xjl-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
