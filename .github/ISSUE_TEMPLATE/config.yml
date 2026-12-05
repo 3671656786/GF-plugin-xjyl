@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: ⚠️ 关于 PR / 贡献方式
+    url: https://github.com/3671656786/GF-plugin-xjyl/blob/main/.github/CONTRIBUTING.md
+    about: 本仓库不接受 Pull Request，只接收 issue 反馈（bug / 建议）
   - name: 📖 使用指南
     url: https://github.com/3671656786/GF-plugin-xjyl/blob/main/%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md
     about: 先看玩法说明和操作指令，很多问题这里已经有答案
