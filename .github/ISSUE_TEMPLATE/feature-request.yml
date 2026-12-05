@@ -1,0 +1,55 @@
+name: 💡 功能建议
+description: 想要新功能或有好点子？填这个告诉我们
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提想法！说清「想加什么」和「解决什么问题」就够了，**带星号（*）的是必填**。
+  - type: textarea
+    id: idea
+    attributes:
+      label: 想要什么功能？（必填）
+      description: 用一句话说清你想加的东西。
+      placeholder: 例如：希望宠物能自动把收获的作物卖掉换成星羽
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 想解决什么问题？（必填）
+      description: 现在哪里不方便？这个功能能帮你省什么事？
+      placeholder: 例如：每次收完菜还要手动卖，作物多了很麻烦
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 属于哪块玩法？（必填）
+      options:
+        - 战斗 / 副本 / BOSS
+        - 农场 / 药园
+        - 宠物 / 小屋
+        - 经济 / 股票 / 贷款
+        - 群管理
+        - 视频解析
+        - 网页控制台
+        - 其它
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 具体怎么想？（选填）
+      description: 期望的操作方式、指令名、面板展示等，想到就写。
+      placeholder: 例如：发「星甲宠物自动卖」开/关，开后收菜自动换成星羽
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其它补充（选填）
+      description: 参考图、类似功能、或者你觉得相关的任何东西。
+    validations:
+      required: false

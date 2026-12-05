@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 使用指南
+    url: https://github.com/3671656786/GF-plugin-xjyl/blob/main/%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md
+    about: 先看玩法说明和操作指令，很多问题这里已经有答案
+  - name: 📢 更新公告
+    url: https://github.com/3671656786/GF-plugin-xjyl/blob/main/%E6%9B%B4%E6%96%B0%E5%85%AC%E5%91%8A.md
+    about: 查看历史更新内容与已知问题

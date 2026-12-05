@@ -1,0 +1,81 @@
+name: 🐛 反馈 Bug
+description: 遇到问题？填这个，帮我们快速定位修复
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量填全，**带星号（*）的是必填**。提交前可先搜一下有没有人反馈过同样问题。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么？（必填）
+      description: 简单说下问题现象，看到的提示或报错也贴上来。
+      placeholder: 例如：发「星甲解析 B站链接」后一直没反应，等了很久也没输出
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你期望的结果是？（选填）
+      description: 正常情况应该是什么样？
+      placeholder: 例如：应该发出解析结果和视频
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎么复现？（必填）
+      description: 按什么步骤能重现这个问题？步骤越具体越好修。
+      placeholder: |
+        1. 群里 @机器人 发「星甲解析 <链接>」
+        2. 等了几分钟
+        3. 只显示「正在解析」，之后没动静
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: 插件版本（必填）
+      description: 发「星甲更新帮助」或看更新公告里的版本号；不确定可勾「不确定」。
+      options:
+        - 不确定
+        - 3.4.12
+        - 3.4.11
+        - 3.4.10
+        - 3.4.9 或更早
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: 在哪遇到的？（必填）
+      options:
+        - QQ 群聊
+        - QQ 私聊
+        - 网页控制台
+        - 其它
+    validations:
+      required: true
+  - type: upload
+    id: screenshots
+    attributes:
+      label: 截图 / 日志（强烈建议）
+      description: 把报错提示、控制台日志或现象截图直接拖进来，能大幅加快定位。
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其它补充（选填）
+      description: 比如只有某个群会出现、换时间又正常了等线索。
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索过现有 issue，没找到相同问题
+          required: true
