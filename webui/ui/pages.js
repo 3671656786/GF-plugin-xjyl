@@ -2869,7 +2869,7 @@ function PluginUpdate({ api, toast }) {
             ? ((info.数据包当前版本
                 ? "v" + info.数据包当前版本 + (info.数据包最新版本 && info.数据包最新版本 !== info.数据包当前版本 ? " → v" + info.数据包最新版本 : "")
                 : "未记录" + (info.数据包最新版本 ? "（最新 v" + info.数据包最新版本 + "）" : "")))
-            : "—")),
+            : (info && info.最新版本 ? "无数据包" : "点检查更新"))),
         h("div", { className: "xjl-stat" }, h("span", null, "通道"), h("b", null, (info && info.预发布) ? "预发布" : "正式版"))
       ),
       // 3.5.2：预发布提示条（安装需确认风险）
@@ -2923,7 +2923,7 @@ function PluginUpdate({ api, toast }) {
         ),
         h("input", { className: "xjl-input", type: "text", style: { width: 170 }, value: target, onChange: (e) => setTarget(e.target.value), placeholder: "指定版本（留空=最新）", disabled: busy }),
         h("button", { type: "button", className: "xjl-btn xjl-primary", onClick: () => install(false), disabled: busy || !(有更新 || /^\d+\.\d+\.\d+/.test(target.trim())) }, busy ? "处理中…" : "下载并安装"),
-        h("button", { type: "button", className: "xjl-btn", onClick: () => 更新数据(false), disabled: busy || !(info && info.有数据包) }, "更新数据包")
+        h("button", { type: "button", className: "xjl-btn", onClick: () => 更新数据(false), disabled: busy }, "更新数据包")
       ),
       // 3.5.0：数据包更新结果提示（只补缺失，不动用户已改内容）
       数据消息 ? h("div", { className: "xjl-hint", style: { marginTop: 8, color: "#0f766e" } }, "🗂️ " + 数据消息) : null,
