@@ -2823,7 +2823,7 @@ function PluginUpdate({ api, toast }) {
 
   // 3.5.0：单独更新数据包（只补缺失，不覆盖用户自定义）
   const 更新数据 = (acceptPre) => {
-    setBusy(true); setErr(""); set数据消息("");
+    setBusy(true); set安装中(true); setErr(""); set数据消息("");
     api.post("/update/data", { acceptPrerelease: !!acceptPre }).then((d) => {
       const 跳 = d.跳过 > 0 ? "（跳过 " + d.跳过 + " 个已存在文件）" : "";
       set数据消息("数据包已更新到 v" + d.版本 + "：写入 " + d.写入 + " 个文件" + 跳);
@@ -2834,7 +2834,7 @@ function PluginUpdate({ api, toast }) {
         if (window.confirm("这是预发布数据包，可能不稳定。确认安装吗？")) { 更新数据(true); return; }
         set数据消息("已取消预发布数据包安装");
       } else setErr(m);
-    }).finally(() => setBusy(false));
+    }).finally(() => { setBusy(false); set安装中(false); });
   };
 
   const 进度 = (info && info.进度) || null;
@@ -2852,7 +2852,8 @@ function PluginUpdate({ api, toast }) {
       { className: "xjl-card", style: { padding: 14 } },
       h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" } },
         h("h3", { style: { margin: 0 } }, "插件自动更新"),
-        h("span", { className: "xjl-badge " + (有更新 ? "warn" : "ok") }, 有更新 ? "发现新版本" : "已是最新")
+        h("span", { className: "xjl-badge " + (有更新 ? "warn" : "ok") },
+          有更新 ? ((info && info.预发布) ? "预发布可用" : "发现新版本") : "已是最新")
       ),
       h("div", { className: "xjl-hint", style: { marginTop: 8 } },
         "从 GitHub Release 检测新版本；下载前校验包内容，安装前自动备份，覆盖安装到插件目录。失败可手动回滚，运行数据不会丢失。"
@@ -2863,8 +2864,20 @@ function PluginUpdate({ api, toast }) {
         h("div", { className: "xjl-stat" }, h("span", null, "当前版本"), h("b", null, "v" + ((info && info.当前版本) || "—"))),
         h("div", { className: "xjl-stat" }, h("span", null, "最新版本"), h("b", null, "v" + ((info && info.最新版本) || "—"))),
         h("div", { className: "xjl-stat" }, h("span", null, "下载源"), h("b", null, 源名.名 || (info && info.源) || "—")),
-        h("div", { className: "xjl-stat" }, h("span", null, "数据包"), h("b", null, info && info.有数据包 ? "有（" + Math.round((info.数据包大小 || 0) / 1048576) + "MB）" : "—"))
+        h("div", { className: "xjl-stat" }, h("span", null, "数据包"),
+          h("b", null, (info && info.有数据包)
+            ? ((info.数据包当前版本
+                ? "v" + info.数据包当前版本 + (info.数据包最新版本 && info.数据包最新版本 !== info.数据包当前版本 ? " → v" + info.数据包最新版本 : "")
+                : "未记录" + (info.数据包最新版本 ? "（最新 v" + info.数据包最新版本 + "）" : "")))
+            : "—")),
+        h("div", { className: "xjl-stat" }, h("span", null, "通道"), h("b", null, (info && info.预发布) ? "预发布" : "正式版"))
       ),
+      // 3.5.2：预发布提示条（安装需确认风险）
+      (info && info.预发布)
+        ? h("div", { className: "xjl-hint", style: { marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(245,158,11,.12)", border: "1px solid rgba(245,158,11,.35)", color: "#92400e" } },
+            "🟠 当前检测到的是**预发布版本**：含未完全验证的新功能，安装时会再次要求确认风险；正式版发布后可自动升级。"
+          )
+        : null,
       // 签名状态：绿标 = 官方已验证；红标 = 未验证（仍可装，但需显式承担风险）
       签名
         ? h("div", { style: { marginTop: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } },
