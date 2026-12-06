@@ -2805,6 +2805,8 @@ function PluginUpdate({ api, toast }) {
 
   const install = (acceptRisk, acceptPre) => {
     setBusy(true); set安装中(true); setErr(""); set风险(null);
+    // 3.5.3：预发布确认后会递归重试；用标志防止本次 .finally() 误关掉重试的进度条
+    let 已转交重试 = false;
     // 3.5.3：优先用手动指定版本，否则用「检查更新」得到的版本（预发布通道需传 rc 版本号）
     const 目标 = target.trim() || (info && info.最新版本) || "";
     api.post("/update/install", { 版本: 目标, acceptRisk: !!acceptRisk, acceptPrerelease: !!acceptPre }).then((d) => {
@@ -2815,18 +2817,23 @@ function PluginUpdate({ api, toast }) {
       // 3.5.0：预发布版本 —— 每次都要弹确认（不缓存），确认后带 acceptPrerelease 重试
       if (/预发布/.test(m)) {
         set安装中(false); setBusy(false);
-        if (window.confirm("这是预发布版本，含未完全验证的新功能，可能不稳定。确认安装吗？")) { install(acceptRisk, true); }
+        if (window.confirm("这是预发布版本，含未完全验证的新功能，可能不稳定。确认安装吗？")) {
+          已转交重试 = true;
+          install(acceptRisk, true);
+        }
         else setErr("已取消预发布版本安装");
         return;
       }
       // 服务端用 409 + 需要风险确认 标记「无签名，等用户确认」
       if (/风险|签名/.test(m)) set风险(m);
       else setErr(m);
-    }).finally(() => { setBusy(false); set安装中(false); });
+    }).finally(() => { if (!已转交重试) { setBusy(false); set安装中(false); } });
   };
 
   // 3.5.0：单独更新数据包（只补缺失，不覆盖用户自定义）
   const 更新数据 = (acceptPre, 已确认) => {
+    // 3.5.3：预发布确认后递归重试；防止本次 .finally() 误关重试的进度条
+    let 已转交重试 = false;
     // 3.5.3：二次确认（预发布重试时 acceptPre=true，不再重复弹普通确认）
     if (!已确认 && !acceptPre) {
       if (!window.confirm("确认更新数据包？\n\n只补缺失文件，你改过的 data 不会被覆盖。\n数据包约 23MB，网络差时下载较慢。")) {
@@ -2843,10 +2850,10 @@ function PluginUpdate({ api, toast }) {
     }).catch((e) => {
       const m = e && e.message ? e.message : String(e);
       if (/预发布/.test(m)) {
-        if (window.confirm("这是预发布数据包，可能不稳定。确认安装吗？")) { 更新数据(true, true); return; }
+        if (window.confirm("这是预发布数据包，可能不稳定。确认安装吗？")) { 已转交重试 = true; 更新数据(true, true); return; }
         set数据消息("已取消预发布数据包安装");
       } else setErr(m);
-    }).finally(() => { setBusy(false); set安装中(false); });
+    }).finally(() => { if (!已转交重试) { setBusy(false); set安装中(false); } });
   };
 
   const 进度 = (info && info.进度) || null;
