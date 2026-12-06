@@ -2834,7 +2834,9 @@ function PluginUpdate({ api, toast }) {
       }
     }
     setBusy(true); set安装中(true); setErr(""); set数据消息("");
-    api.post("/update/data", { acceptPrerelease: !!acceptPre }).then((d) => {
+    // 3.5.3：必须把当前通道检查到的版本传给后端，否则后端走 latest（正式版），预发布通道会装错包
+    const 数据包目标 = (info && info.最新版本) || "";
+    api.post("/update/data", { 版本: 数据包目标, acceptPrerelease: !!acceptPre }).then((d) => {
       const 跳 = d.跳过 > 0 ? "（跳过 " + d.跳过 + " 个已存在文件）" : "";
       set数据消息("数据包已更新到 v" + d.版本 + "：写入 " + d.写入 + " 个文件" + 跳);
       toast && toast("数据包更新完成");
