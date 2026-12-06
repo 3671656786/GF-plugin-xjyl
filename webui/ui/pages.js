@@ -2801,13 +2801,20 @@ function PluginUpdate({ api, toast }) {
     }).catch((e) => setErr(e && e.message ? e.message : String(e))).finally(() => setBusy(false));
   };
 
-  const install = (acceptRisk) => {
+  const install = (acceptRisk, acceptPre) => {
     setBusy(true); set安装中(true); setErr(""); set风险(null);
-    api.post("/update/install", { 版本: target.trim(), acceptRisk: !!acceptRisk }).then((d) => {
+    api.post("/update/install", { 版本: target.trim(), acceptRisk: !!acceptRisk, acceptPrerelease: !!acceptPre }).then((d) => {
       toast && toast("更新完成，已装到 v" + d.新版本 + "，正在重载…");
       setInfo((p) => Object.assign({}, p || {}, { 当前版本: d.新版本, 最新版本: d.新版本, 有更新: false, 签名: d.签名 || (p && p.签名) }));
     }).catch((e) => {
       const m = e && e.message ? e.message : String(e);
+      // 3.5.0：预发布版本 —— 每次都要弹确认（不缓存），确认后带 acceptPrerelease 重试
+      if (/预发布/.test(m)) {
+        set安装中(false); setBusy(false);
+        if (window.confirm("这是预发布版本，含未完全验证的新功能，可能不稳定。确认安装吗？")) { install(acceptRisk, true); }
+        else setErr("已取消预发布版本安装");
+        return;
+      }
       // 服务端用 409 + 需要风险确认 标记「无签名，等用户确认」
       if (/风险|签名/.test(m)) set风险(m);
       else setErr(m);
