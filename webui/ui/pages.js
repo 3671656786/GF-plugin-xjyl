@@ -2768,6 +2768,7 @@ function PluginUpdate({ api, toast }) {
   const [安装中, set安装中] = useState(false);   // 3.3.34：仅安装时轮询进度
   const [err, setErr] = useState("");
   const [风险, set风险] = useState(null);   // 409 回来的风险确认文案
+  const [数据消息, set数据消息] = useState("");   // 3.5.0：数据包更新结果
 
   const load = useCallback(() => {
     setErr("");
@@ -2813,6 +2814,22 @@ function PluginUpdate({ api, toast }) {
     }).finally(() => { setBusy(false); set安装中(false); });
   };
 
+  // 3.5.0：单独更新数据包（只补缺失，不覆盖用户自定义）
+  const 更新数据 = (acceptPre) => {
+    setBusy(true); setErr(""); set数据消息("");
+    api.post("/update/data", { acceptPrerelease: !!acceptPre }).then((d) => {
+      const 跳 = d.跳过 > 0 ? "（跳过 " + d.跳过 + " 个已存在文件）" : "";
+      set数据消息("数据包已更新到 v" + d.版本 + "：写入 " + d.写入 + " 个文件" + 跳);
+      toast && toast("数据包更新完成");
+    }).catch((e) => {
+      const m = e && e.message ? e.message : String(e);
+      if (/预发布/.test(m)) {
+        if (window.confirm("这是预发布数据包，可能不稳定。确认安装吗？")) { 更新数据(true); return; }
+        set数据消息("已取消预发布数据包安装");
+      } else setErr(m);
+    }).finally(() => setBusy(false));
+  };
+
   const 进度 = (info && info.进度) || null;
   const 进度值 = 进度 ? Math.max(0, Math.min(100, Number(进度.进度) || 0)) : 0;
   const 签名 = info && info.签名;
@@ -2838,7 +2855,8 @@ function PluginUpdate({ api, toast }) {
         { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginTop: 12 } },
         h("div", { className: "xjl-stat" }, h("span", null, "当前版本"), h("b", null, "v" + ((info && info.当前版本) || "—"))),
         h("div", { className: "xjl-stat" }, h("span", null, "最新版本"), h("b", null, "v" + ((info && info.最新版本) || "—"))),
-        h("div", { className: "xjl-stat" }, h("span", null, "下载源"), h("b", null, 源名.名 || (info && info.源) || "—"))
+        h("div", { className: "xjl-stat" }, h("span", null, "下载源"), h("b", null, 源名.名 || (info && info.源) || "—")),
+        h("div", { className: "xjl-stat" }, h("span", null, "数据包"), h("b", null, info && info.有数据包 ? "有（" + Math.round((info.数据包大小 || 0) / 1048576) + "MB）" : "—"))
       ),
       // 签名状态：绿标 = 官方已验证；红标 = 未验证（仍可装，但需显式承担风险）
       签名
@@ -2884,8 +2902,11 @@ function PluginUpdate({ api, toast }) {
           )
         ),
         h("input", { className: "xjl-input", type: "text", style: { width: 170 }, value: target, onChange: (e) => setTarget(e.target.value), placeholder: "指定版本（留空=最新）", disabled: busy }),
-        h("button", { type: "button", className: "xjl-btn xjl-primary", onClick: () => install(false), disabled: busy || !(有更新 || /^\d+\.\d+\.\d+/.test(target.trim())) }, busy ? "处理中…" : "下载并安装")
+        h("button", { type: "button", className: "xjl-btn xjl-primary", onClick: () => install(false), disabled: busy || !(有更新 || /^\d+\.\d+\.\d+/.test(target.trim())) }, busy ? "处理中…" : "下载并安装"),
+        h("button", { type: "button", className: "xjl-btn", onClick: () => 更新数据(false), disabled: busy || !(info && info.有数据包) }, "更新数据包")
       ),
+      // 3.5.0：数据包更新结果提示（只补缺失，不动用户已改内容）
+      数据消息 ? h("div", { className: "xjl-hint", style: { marginTop: 8, color: "#0f766e" } }, "🗂️ " + 数据消息) : null,
       h("div", { className: "xjl-hint", style: { marginTop: 10 } },
         "发布页：",
         h("a", { href: (info && info.发布页) || "https://github.com/3671656786/GF-plugin-xjyl/releases", target: "_blank", rel: "noopener noreferrer" },
