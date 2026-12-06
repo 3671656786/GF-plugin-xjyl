@@ -4,6 +4,12 @@
 
 **宿主仓库**：[tc-404/kakake](https://github.com/tc-404/kakake)（咔咔珂本体，本插件依赖它运行）
 
+![version](https://img.shields.io/github/v/release/3671656786/GF-plugin-xjyl?label=version&color=007ec6)
+![框架](https://img.shields.io/badge/框架-咔咔珂%20kakake-28a745)
+![platform](https://img.shields.io/badge/platform-QQ%20Official%20Bot-4c88d9)
+![node](https://img.shields.io/badge/node-%3E%3D20-339933)
+[![license](https://img.shields.io/badge/license-All%20Rights%20Reserved-red)](README.md#授权与二次分发)
+
 > ## ⚠️ 不接受 Pull Request
 >
 > **本仓库不接收 PR，提交会被直接关闭。** 有问题或想法请提交 **issue**：
