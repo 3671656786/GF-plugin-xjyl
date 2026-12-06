@@ -2769,6 +2769,7 @@ function PluginUpdate({ api, toast }) {
   const [err, setErr] = useState("");
   const [风险, set风险] = useState(null);   // 409 回来的风险确认文案
   const [数据消息, set数据消息] = useState("");   // 3.5.0：数据包更新结果
+  const [通道, set通道] = useState("stable");   // 3.5.3：stable / prerelease
 
   const load = useCallback(() => {
     setErr("");
@@ -2785,9 +2786,10 @@ function PluginUpdate({ api, toast }) {
     return () => clearInterval(id);
   }, [安装中, api]);
 
-  const check = () => {
+  const check = (用通道) => {
+    const ch = 用通道 || 通道;
     setBusy(true); setErr("");
-    api.post("/update/check", { 版本: target.trim() }).then((d) => {
+    api.post("/update/check", { 版本: target.trim(), 通道: ch }).then((d) => {
       setInfo((p) => Object.assign({}, p || {}, d));
       toast && toast(d.有更新 ? "发现新版本 v" + d.最新版本 : "已是最新版本");
     }).catch((e) => setErr(e && e.message ? e.message : String(e))).finally(() => setBusy(false));
@@ -2803,7 +2805,9 @@ function PluginUpdate({ api, toast }) {
 
   const install = (acceptRisk, acceptPre) => {
     setBusy(true); set安装中(true); setErr(""); set风险(null);
-    api.post("/update/install", { 版本: target.trim(), acceptRisk: !!acceptRisk, acceptPrerelease: !!acceptPre }).then((d) => {
+    // 3.5.3：优先用手动指定版本，否则用「检查更新」得到的版本（预发布通道需传 rc 版本号）
+    const 目标 = target.trim() || (info && info.最新版本) || "";
+    api.post("/update/install", { 版本: 目标, acceptRisk: !!acceptRisk, acceptPrerelease: !!acceptPre }).then((d) => {
       toast && toast("更新完成，已装到 v" + d.新版本 + "，正在重载…");
       setInfo((p) => Object.assign({}, p || {}, { 当前版本: d.新版本, 最新版本: d.新版本, 有更新: false, 签名: d.签名 || (p && p.签名) }));
     }).catch((e) => {
@@ -2913,7 +2917,12 @@ function PluginUpdate({ api, toast }) {
       h(
         "div",
         { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 14 } },
-        h("button", { type: "button", className: "xjl-btn", onClick: check, disabled: busy }, busy ? "请稍候…" : "检查更新"),
+        // 3.5.3：更新通道（切换即重新检查）；用箭头函数，避免把事件对象当成通道参数
+        h("select", { className: "xjl-select", value: 通道, onChange: (e) => { const v = e.target.value; set通道(v); check(v); }, disabled: busy },
+          h("option", { value: "stable" }, "正式版通道"),
+          h("option", { value: "prerelease" }, "预发布通道" + (info && info.预发布最新版本 ? "（v" + info.预发布最新版本 + "）" : ""))
+        ),
+        h("button", { type: "button", className: "xjl-btn", onClick: () => check(), disabled: busy }, busy ? "请稍候…" : "检查更新"),
         h(
           "select",
           { className: "xjl-select", value: (info && info.源) || "", onChange: (e) => saveSource(e.target.value), disabled: busy },
