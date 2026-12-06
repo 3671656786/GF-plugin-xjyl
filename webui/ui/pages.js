@@ -2826,7 +2826,13 @@ function PluginUpdate({ api, toast }) {
   };
 
   // 3.5.0：单独更新数据包（只补缺失，不覆盖用户自定义）
-  const 更新数据 = (acceptPre) => {
+  const 更新数据 = (acceptPre, 已确认) => {
+    // 3.5.3：二次确认（预发布重试时 acceptPre=true，不再重复弹普通确认）
+    if (!已确认 && !acceptPre) {
+      if (!window.confirm("确认更新数据包？\n\n只补缺失文件，你改过的 data 不会被覆盖。\n数据包约 23MB，网络差时下载较慢。")) {
+        set数据消息("已取消数据包更新"); return;
+      }
+    }
     setBusy(true); set安装中(true); setErr(""); set数据消息("");
     api.post("/update/data", { acceptPrerelease: !!acceptPre }).then((d) => {
       const 跳 = d.跳过 > 0 ? "（跳过 " + d.跳过 + " 个已存在文件）" : "";
@@ -2835,7 +2841,7 @@ function PluginUpdate({ api, toast }) {
     }).catch((e) => {
       const m = e && e.message ? e.message : String(e);
       if (/预发布/.test(m)) {
-        if (window.confirm("这是预发布数据包，可能不稳定。确认安装吗？")) { 更新数据(true); return; }
+        if (window.confirm("这是预发布数据包，可能不稳定。确认安装吗？")) { 更新数据(true, true); return; }
         set数据消息("已取消预发布数据包安装");
       } else setErr(m);
     }).finally(() => { setBusy(false); set安装中(false); });
@@ -2932,7 +2938,7 @@ function PluginUpdate({ api, toast }) {
         ),
         h("input", { className: "xjl-input", type: "text", style: { width: 170 }, value: target, onChange: (e) => setTarget(e.target.value), placeholder: "指定版本（留空=最新）", disabled: busy }),
         h("button", { type: "button", className: "xjl-btn xjl-primary", onClick: () => install(false), disabled: busy || !(有更新 || /^\d+\.\d+\.\d+/.test(target.trim())) }, busy ? "处理中…" : "下载并安装"),
-        h("button", { type: "button", className: "xjl-btn", onClick: () => 更新数据(false), disabled: busy }, "更新数据包")
+        h("button", { type: "button", className: "xjl-btn", onClick: () => 更新数据(false, false), disabled: busy }, "更新数据包")
       ),
       // 3.5.0：数据包更新结果提示（只补缺失，不动用户已改内容）
       数据消息 ? h("div", { className: "xjl-hint", style: { marginTop: 8, color: "#0f766e" } }, "🗂️ " + 数据消息) : null,
