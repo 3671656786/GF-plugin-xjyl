@@ -2871,8 +2871,15 @@ function PluginUpdate({ api, toast }) {
       { className: "xjl-card", style: { padding: 14 } },
       h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" } },
         h("h3", { style: { margin: 0 } }, "插件自动更新"),
-        h("span", { className: "xjl-badge " + (有更新 ? "warn" : "ok") },
-          有更新 ? ((info && info.预发布) ? "预发布可用" : "发现新版本") : "已是最新")
+        (() => {
+          const 是预发布 = !!(info && info.预发布);
+          const 文字 = !有更新 ? "已是最新" : (是预发布 ? "🟠 预发布可用" : "发现新版本");
+          const 类 = 是预发布 ? "warn" : (有更新 ? "warn" : "ok");
+          const 自定 = 是预发布 && 有更新
+            ? { background: "rgba(245,158,11,.16)", color: "#92400e", border: "1px solid rgba(245,158,11,.45)" }
+            : null;
+          return h("span", { className: "xjl-badge " + 类, style: 自定 }, 文字);
+        })()
       ),
       h("div", { className: "xjl-hint", style: { marginTop: 8 } },
         "从 GitHub Release 检测新版本；下载前校验包内容，安装前自动备份，覆盖安装到插件目录。失败可手动回滚，运行数据不会丢失。"
@@ -2880,8 +2887,8 @@ function PluginUpdate({ api, toast }) {
       h(
         "div",
         { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginTop: 12 } },
-        h("div", { className: "xjl-stat" }, h("span", null, "当前版本"), h("b", null, "v" + ((info && info.当前版本) || "—"))),
-        h("div", { className: "xjl-stat" }, h("span", null, "最新版本"), h("b", null, "v" + ((info && info.最新版本) || "—"))),
+        h("div", { className: "xjl-stat" }, h("span", null, "当前版本"), h("b", { style: { fontVariantNumeric: "tabular-nums", wordBreak: "break-all" } }, "v" + ((info && info.当前版本) || "—"))),
+        h("div", { className: "xjl-stat" }, h("span", null, "最新版本"), h("b", { style: { fontVariantNumeric: "tabular-nums", wordBreak: "break-all" } }, "v" + ((info && info.最新版本) || "—"))),
         h("div", { className: "xjl-stat" }, h("span", null, "下载源"), h("b", null, 源名.名 || (info && info.源) || "—")),
         h("div", { className: "xjl-stat" }, h("span", null, "数据包"),
           h("b", null, (info && info.有数据包)
@@ -2891,10 +2898,22 @@ function PluginUpdate({ api, toast }) {
             : (info && info.最新版本 ? "无数据包" : "点检查更新"))),
         h("div", { className: "xjl-stat" }, h("span", null, "通道"), h("b", null, (info && info.预发布) ? "预发布" : "正式版"))
       ),
-      // 3.5.2：预发布提示条（安装需确认风险）
+      // 3.5.4：预发布提示条 —— 结构化两行，去掉 markdown 星号（前端不解析），统一色彩与间距
       (info && info.预发布)
-        ? h("div", { className: "xjl-hint", style: { marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(245,158,11,.12)", border: "1px solid rgba(245,158,11,.35)", color: "#92400e" } },
-            "🟠 当前检测到的是**预发布版本**：含未完全验证的新功能，安装时会再次要求确认风险；正式版发布后可自动升级。"
+        ? h("div", {
+            style: {
+              marginTop: 12, padding: "12px 14px", borderRadius: 10,
+              background: "rgba(245,158,11,.10)", border: "1px solid rgba(245,158,11,.35)",
+              display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap"
+            }
+          },
+            h("span", { style: { fontSize: 18, lineHeight: 1.3 } }, "🟠"),
+            h("div", { style: { flex: "1 1 260px", minWidth: 0 } },
+              h("div", { style: { fontWeight: 700, color: "#92400e", marginBottom: 4 } }, "预发布版本"),
+              h("div", { style: { color: "#78350f", lineHeight: 1.6, fontSize: 13 } },
+                "含未完全验证的新功能，安装时会再次确认风险；正式版发布后可直接自动升级。"
+              )
+            )
           )
         : null,
       // 签名状态：绿标 = 官方已验证；红标 = 未验证（仍可装，但需显式承担风险）
