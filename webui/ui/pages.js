@@ -2152,7 +2152,10 @@ function responsiveTable(tableVNode, opts) {
   // 之前读 vnode.children 永远为空 → 所有表格的卡片视图全空（玩家/排行/日志等手机端空白）。
   // 同时 map() 会产生嵌套数组，需要递归扁平化。
   const kidsOf = (vnode) => flat(vnode && vnode.props && vnode.props.children);
-  const flat = (arr) => (Array.isArray(arr) ? arr : []).reduce((out, x) => {
+  // 3.5.4：单子节点必须是 [arr] 而不是 [] —— React 里 h("th",null,"股票") / h("td",null,值)
+  // 的 props.children 是**单个** string/vnode（不是数组）。旧写法把它们全丢掉 →
+  // 手机卡片列名退化成「列N」、值全空（桌面表格不受影响，因为不走这段派生逻辑）。
+  const flat = (arr) => (Array.isArray(arr) ? arr : [arr]).reduce((out, x) => {
     if (Array.isArray(x)) out.push(...flat(x));
     else if (x !== null && x !== undefined && x !== false) out.push(x);
     return out;
