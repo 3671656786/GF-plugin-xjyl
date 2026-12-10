@@ -2807,6 +2807,8 @@ function PluginUpdate({ api, toast }) {
   const [风险, set风险] = useState(null);   // 409 回来的风险确认文案
   const [数据消息, set数据消息] = useState("");   // 3.5.0：数据包更新结果
   const [通道, set通道] = useState("stable");   // 3.5.3：stable / prerelease
+  // 3.5.4：用页面内自定义确认框替代 window.confirm（内嵌浏览器里原生弹窗定位异常）
+  const [确认框, set确认框] = useState(null);   // { 标题, 内容, 确认文字, 回调, 取消回调 }
 
   const load = useCallback(() => {
     setErr("");
@@ -2854,11 +2856,13 @@ function PluginUpdate({ api, toast }) {
       // 3.5.0：预发布版本 —— 每次都要弹确认（不缓存），确认后带 acceptPrerelease 重试
       if (/预发布/.test(m)) {
         set安装中(false); setBusy(false);
-        if (window.confirm("这是预发布版本，含未完全验证的新功能，可能不稳定。确认安装吗？")) {
-          已转交重试 = true;
-          install(acceptRisk, true);
-        }
-        else setErr("已取消预发布版本安装");
+        set确认框({
+          标题: "⚠️ 预发布确认",
+          内容: m + "\n\n这是预发布版本，含未完全验证的新功能，可能不稳定。确认安装吗？",
+          确认文字: "确认安装",
+          回调: () => { set确认框(null); set安装中(true); setBusy(true); install(acceptRisk, true); },
+          取消回调: () => { set确认框(null); setErr("已取消预发布版本安装"); }
+        });
         return;
       }
       // 服务端用 409 + 需要风险确认 标记「无签名，等用户确认」
@@ -2873,9 +2877,14 @@ function PluginUpdate({ api, toast }) {
     let 已转交重试 = false;
     // 3.5.3：二次确认（预发布重试时 acceptPre=true，不再重复弹普通确认）
     if (!已确认 && !acceptPre) {
-      if (!window.confirm("确认更新数据包？\n\n只补缺失文件，你改过的 data 不会被覆盖。\n数据包约 23MB，网络差时下载较慢。")) {
-        set数据消息("已取消数据包更新"); return;
-      }
+      set确认框({
+        标题: "🗂️ 数据包更新确认",
+        内容: "只补缺失文件，你改过的 data 不会被覆盖。数据包约 23MB，网络差时下载较慢。",
+        确认文字: "确认更新",
+        回调: () => { set确认框(null); 更新数据(acceptPre, true); },
+        取消回调: () => { set确认框(null); set数据消息("已取消数据包更新"); }
+      });
+      return;
     }
     setBusy(true); set安装中(true); setErr(""); set数据消息("");
     // 3.5.3：必须把当前通道检查到的版本传给后端，否则后端走 latest（正式版），预发布通道会装错包
@@ -2887,8 +2896,14 @@ function PluginUpdate({ api, toast }) {
     }).catch((e) => {
       const m = e && e.message ? e.message : String(e);
       if (/预发布/.test(m)) {
-        if (window.confirm("这是预发布数据包，可能不稳定。确认安装吗？")) { 已转交重试 = true; 更新数据(true, true); return; }
-        set数据消息("已取消预发布数据包安装");
+        set确认框({
+          标题: "⚠️ 预发布数据包确认",
+          内容: m + "\n\n这是预发布数据包，可能不稳定。确认安装吗？",
+          确认文字: "确认安装",
+          回调: () => { set确认框(null); 已转交重试 = true; 更新数据(true, true); },
+          取消回调: () => { set确认框(null); set数据消息("已取消预发布数据包安装"); }
+        });
+        return;
       } else setErr(m);
     }).finally(() => { if (!已转交重试) { setBusy(false); set安装中(false); } });
   };
@@ -2974,15 +2989,30 @@ function PluginUpdate({ api, toast }) {
       h(ErrLine, { text: err }),
       /* 3.3.34：安装中显示实时进度条（阶段 + 百分比 + 说明） */
       安装中 && 进度
-        ? h("div", { style: { marginTop: 12, padding: "12px 14px", borderRadius: 12, background: "rgba(15,118,110,.08)", border: "1px solid rgba(15,118,110,.2)" } },
+        ? h("div", {
+            style: {
+              marginTop: 12, padding: "12px 14px", borderRadius: 12,
+              background: "rgba(255,255,255,.86)", border: "1px solid rgba(15,118,110,.28)",
+              position: "relative", zIndex: 1
+            }
+          },
             h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 8 } },
               h("strong", { style: { color: "#0f766e" } }, 进度.阶段 || "准备中"),
               h("span", { className: "xjl-mono", style: { color: "#0d9488", fontWeight: 800 } }, 进度值 + "%")
             ),
-            h("div", { style: { height: 10, borderRadius: 99, background: "rgba(148,163,184,.25)", overflow: "hidden" } },
+            h("div", {
+              role: "progressbar", "aria-valuenow": 进度值, "aria-valuemin": 0, "aria-valuemax": 100,
+              style: { height: 12, borderRadius: 99, background: "rgba(148,163,184,.25)", overflow: "hidden" }
+            },
               h("div", { style: { height: "100%", width: 进度值 + "%", borderRadius: 99, background: "linear-gradient(90deg,#0f766e,#2dd4bf)", transition: "width .4s ease" } })
             ),
-            h("div", { className: "xjl-hint", style: { marginTop: 8 } }, 进度.说明 || "正在处理…")
+            // 3.5.4：说明独占一行、加浅底色，避免与浮动 toast 视觉重叠
+            h("div", {
+              style: {
+                marginTop: 8, padding: "4px 8px", borderRadius: 6,
+                background: "rgba(15,118,110,.06)", color: "#0f766e", fontSize: 12, lineHeight: 1.5
+              }
+            }, 进度.说明 || "正在处理…")
           )
         : busy ? h("div", { className: "xjl-hint", style: { marginTop: 8 } }, "处理中，请稍候…") : null,
       h(
@@ -3011,7 +3041,16 @@ function PluginUpdate({ api, toast }) {
         "发布页：",
         h("a", { href: (info && info.发布页) || "https://github.com/3671656786/GF-plugin-xjyl/releases", target: "_blank", rel: "noopener noreferrer" },
           (info && info.发布页) || "https://github.com/3671656786/GF-plugin-xjyl/releases")
-      )
+      ),
+      // 3.5.4：页面内确认框（替代 window.confirm，避免内嵌浏览器定位异常）
+      h(Confirm, {
+        open: !!确认框,
+        title: 确认框 && 确认框.标题,
+        message: 确认框 && 确认框.内容,
+        confirmText: 确认框 && 确认框.确认文字,
+        onCancel: () => { if (确认框 && 确认框.取消回调) 确认框.取消回调(); else set确认框(null); },
+        onConfirm: () => { if (确认框 && 确认框.回调) 确认框.回调(); else set确认框(null); }
+      })
     )
   );
 }
