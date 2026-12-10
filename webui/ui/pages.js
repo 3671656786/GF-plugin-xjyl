@@ -2279,6 +2279,9 @@ function EconomyPanel({ api }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  // 3.5.4：赌场每日赢/输上限可查看并修改（0 = 次日恢复每日随机值）
+  const [赌场草, set赌场草] = useState(null);
+  const [保存中, set保存中] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -2296,6 +2299,18 @@ function EconomyPanel({ api }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // 3.5.4：保存赌场当日赢/输上限（0 = 恢复每日随机值）
+  const 保存赌场 = () => {
+    const d = 赌场草 || {};
+    const 赢 = Math.max(0, Math.floor(Number(d.赢) || 0));
+    const 输 = Math.max(0, Math.floor(Number(d.输) || 0));
+    set保存中(true); setErr("");
+    api.post("/config", { "赌场今日赢上限": 赢, "赌场今日输上限": 输 })
+      .then(() => { setErr("赌场上限已保存（0 = 次日恢复随机）"); set赌场草(null); load(); })
+      .catch((e) => setErr(e && e.message ? e.message : String(e)))
+      .finally(() => set保存中(false));
+  };
 
   const casino = data && typeof data.赌场 === "object" ? data.赌场 : null;
   const farm = data && typeof data.农场 === "object" ? data.农场 : null;
@@ -2322,8 +2337,22 @@ function EconomyPanel({ api }) {
           "div",
           { className: "xjl-grid2" },
           kvCard("通用参数", topRows),
-          casinoRows.length ? kvCard("赌场", casinoRows, "只读") : null,
-          casinoRows.length ? h("div", { className: "xjl-card" }, h("p", { className: "xjl-hint" }, "今日赢 / 输上限由插件配置解锁，网页端仅展示当前进度，不提供修改入口。")) : null,
+          casinoRows.length ? h("div", { className: "xjl-card" },
+            h("h3", null, "赌场", h("span", { className: "xjl-badge warn" }, "可修改")),
+            h("div", { className: "xjl-kv" }, casinoRows.map((r, i) => h("div", { key: r[0] + i }, h("span", null, r[0]), h("b", null, r[1])))),
+            h("div", { style: { marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } },
+              h("span", { className: "xjl-hint", style: { margin: 0 } }, "今日赢上限"),
+              h("input", { className: "xjl-input", type: "number", min: 0, style: { width: 120 },
+                value: 赌场草 && 赌场草.赢 !== undefined ? 赌场草.赢 : (casino && casino.今日赢 !== undefined ? casino.今日赢 : 0),
+                onChange: (e) => set赌场草(Object.assign({}, 赌场草 || {}, { 赢: e.target.value })) }),
+              h("span", { className: "xjl-hint", style: { margin: 0 } }, "今日输上限"),
+              h("input", { className: "xjl-input", type: "number", min: 0, style: { width: 120 },
+                value: 赌场草 && 赌场草.输 !== undefined ? 赌场草.输 : (casino && casino.今日输 !== undefined ? casino.今日输 : 0),
+                onChange: (e) => set赌场草(Object.assign({}, 赌场草 || {}, { 输: e.target.value })) }),
+              h("button", { type: "button", className: "xjl-btn xjl-sm", onClick: 保存赌场, disabled: 保存中 }, 保存中 ? "保存中…" : "保存上限")
+            ),
+            h("p", { className: "xjl-hint", style: { marginTop: 8 } }, "0 = 使用每日随机值；设置当天生效，次日自动恢复随机。")
+          ) : null,
           farmRows.length ? kvCard("农场参数", farmRows) : null
         )
       : null
@@ -2704,10 +2733,10 @@ function SystemPanel({ api, toast }) {
       stocks.length === 0 ? h(Empty, { text: "暂无股票数据" }) :
         responsiveTable(
 h("table", { className: "xjl-table min" },
-            h("thead", null, h("tr", null, ["股票", "现价", "上限", "下限", ""].map((c) => h("th", { key: c }, c)))),
+            h("thead", null, h("tr", null, ["股票", "现价", "上限", "下限", ""].map((c) => h("th", { key: c, style: c === "现价" ? { width: 84, textAlign: "center" } : undefined }, c)))),
             h("tbody", null, stocks.map((it) => h("tr", { key: it.代码 },
               h("td", null, it.名 + "（" + it.代码 + "）" + (it.停牌中 ? " ⏸" : "")),
-              h("td", { className: "xjl-num" }, fmt(it.价)),
+              h("td", { className: "xjl-num", style: { textAlign: "center", width: 84 } }, fmt(it.价)),
               h("td", null, h("input", { className: "xjl-input", type: "number", style: { width: 80 }, value: (股草[it.代码] && 股草[it.代码].上 !== undefined) ? 股草[it.代码].上 : it.上限, onChange: (e) => set股草(Object.assign({}, 股草, { [it.代码]: Object.assign({}, 股草[it.代码], { 上: e.target.value }) })) })),
               h("td", null, h("input", { className: "xjl-input", type: "number", style: { width: 80 }, value: (股草[it.代码] && 股草[it.代码].下 !== undefined) ? 股草[it.代码].下 : it.下限, onChange: (e) => set股草(Object.assign({}, 股草, { [it.代码]: Object.assign({}, 股草[it.代码], { 下: e.target.value }) })) })),
               h("td", null, h("button", { type: "button", className: "xjl-btn xjl-sm", onClick: () => saveStock(it), disabled: busy }, "保存"))
@@ -2746,10 +2775,15 @@ function CommandsPanel({ api }) {
     ),
     组.map((g, i) => h("div", { key: i, className: "xjl-card", style: { padding: 12, marginBottom: 10 } },
       h("div", { className: "xjl-section-title", style: { marginBottom: 8 } }, g.组),
-      h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(240px,1fr))", gap: 6 } },
-        (g.条 || []).map((x, j) => h("div", { key: j, style: { display: "flex", gap: 8, alignItems: "baseline" } },
-          h("code", { className: "xjl-mono", style: { color: "#0f766e", fontWeight: 700, flex: "0 0 auto" } }, x[0]),
-          h("span", { className: "xjl-hint" }, x[1])
+      // 3.5.4：指令名可能很长（如「星甲设置星羽#编号#数值」），行内 flex + code 不收缩
+      //   会把说明 span 挤成单字竖排。改为每项独立成块：指令名独占一行（可换行），说明下一行。
+      h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 8 } },
+        (g.条 || []).map((x, j) => h("div", {
+          key: j,
+          style: { minWidth: 0, padding: "7px 9px", borderRadius: 8, border: "1px solid rgba(148,163,184,.18)", background: "rgba(255,255,255,.45)", display: "flex", flexDirection: "column", gap: 3 }
+        },
+          h("code", { className: "xjl-mono", style: { color: "#0f766e", fontWeight: 700, fontSize: 12, lineHeight: 1.45, wordBreak: "break-all", whiteSpace: "normal" } }, x[0]),
+          h("span", { className: "xjl-hint", style: { lineHeight: 1.5, wordBreak: "break-word", whiteSpace: "normal" } }, x[1])
         ))
       )
     ))
