@@ -1,10 +1,23 @@
 # 星甲娱乐（GF-plugin-xjyl）· QQ 官方机器人娱乐插件
 
-![版本](https://img.shields.io/badge/version-3.5.4--rc.3-blue.svg)
+![版本](https://img.shields.io/badge/version-3.5.5--rc.11-blue.svg)
 ![框架](https://img.shields.io/badge/框架-咔咔珂%20kakake-0f766e.svg)
 ![平台](https://img.shields.io/badge/platform-QQ%20Official%20Bot-green.svg)
 ![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-red.svg)
+
+## 🧭 快捷跳转
+
+| 我想… | 直达 |
+| --- | --- |
+| 安装 / 更新插件 | [📦 下载与安装](#-下载与安装) · [✅ 兼容性](#-兼容性) · [🔄 自动更新](#-插件自动更新) |
+| 看有什么玩法 / 指令 | [✨ 功能](#-功能) |
+| 登录网页控制台 | [⚙️ 配置弹窗](#️-插件配置弹窗) · [🔐 忘记密码](#-忘记密码--被锁死了怎么办) |
+| 查数据 / 日志在哪 | [📊 数据与日志](#-数据与日志) · [🔌 后端接口](#-后端接口) |
+| **别的插件调用星甲数据** | [🧩 跨插件调用接口](#-跨插件调用接口同宿主插件互调) · [📘 详细调用方法](#-详细-api-调用方法含完整示例) |
+| 排查问题 / 看版本变更 | [更新记录](#-更新记录) · [授权与二次分发](#-授权与二次分发) |
+
+> 💡 跨插件开发者请直接看 **[📘 详细 API 调用方法](#-详细-api-调用方法含完整示例)**：含同步 / 异步（视频解析）完整可运行示例、状态码与限流处理。
 
 **星甲娱乐**（插件 ID `GF-plugin-xjyl`）是运行在 **[咔咔珂（kakake）](https://github.com/tc-404/kakake)** 上的 **QQ 官方机器人娱乐插件**：
 副本 / BOSS / 农场 / 药园 / 宠物 / 经济 / 群管 / 网页控制台，玩法全、指令多，数据和日志全部落在插件自己的目录里。
@@ -192,13 +205,13 @@ export async function plugin_onmessage(ctx, event) {
   const xjyl = ctx.getPluginExports?.("GF-plugin-xjyl");
   if (!xjyl) return; // 星甲没装 / 没加载 → 自己降级
 
-  // 1) 版本门禁：主版本不同就不要硬调
-  if (String(xjyl.跨插件接口版本 || "").split(".")[0] !== "1") return;
+  // 1) 版本门禁：契约主版本必须匹配（当前 2.x）
+  if (String(xjyl.跨插件接口版本 || "").split(".")[0] !== "2") return;
 
   // 2) 传你自己的 ctx（bridge 内部会定位星甲数据目录）
   const r = xjyl.取玩家属性(ctx, event.author?.user_openid);
 
-  // 3) 先看 http 状态码（1.1.0 起），不再只看 ok
+  // 3) 只看 http 状态码（2.0.0 起已无 ok 字段）
   if (r.http === 400) { console.warn("[my-plugin] 参数/查无数据：", r.原因); return; }
   if (r.http === 429) { console.warn("[my-plugin] 系统错误/限流，稍后重试：", r.原因); return; }
   if (r.http !== 200) { console.warn("[my-plugin] 未知状态：", r); return; }
@@ -245,7 +258,23 @@ export async function plugin_onmessage(ctx, event) {
 超限返回 `http:429`，原因里写明上限；调用方应稍后重试，不要当成"没有数据"。
 
 
-### 四、接口清单（含参数 / 返回 / 示例）
+
+### 四、接口总览（按分组）
+
+共 **21 个接口**（19 同步 + 2 异步视频接口）。完整签名与返回见下方「接口清单」。
+
+| 分组 | 代表接口 |
+| --- | --- |
+| 插件信息 | `取插件信息(ctx)` · `取下载源(ctx)` · `取主人名单(ctx)` · `写管理日志(ctx, 动作, 说明)` |
+| 玩家数据 | `取玩家属性(ctx, 玩家)` · `取玩家职业(ctx, 玩家)` · `取玩家背包(ctx, 玩家)` · `取玩家装备(ctx, 玩家)` · `取玩家信用(ctx, 玩家)` · `取玩家贷款(ctx, 玩家)` · `取道具数量(ctx, 玩家, 道具名)` · `读玩家存档(ctx, 玩家, 键)` · `取今日进度(ctx, 玩家)` |
+| 全服数据 | `取全服概览(ctx)` · `取排行榜(ctx, sort, limit)` · `取世界资金(ctx)` |
+| 生活玩法 | `取玩家农场(ctx, 玩家)` · `取玩家宠物(ctx, 玩家)` · `取股票持仓(ctx, 玩家)` |
+| 视频解析（异步） | `识别视频平台(ctx, 链接)` · `解析视频链接(ctx, 链接)` |
+
+> 除 `写管理日志` 外全部只读；`写管理日志` 仅追加审计日志，不改游戏数据。
+> 视频解析接口必须 `await`，限流 10 次/分；其余同步接口见上文限流表。
+
+### 五、接口清单（含参数 / 返回 / 示例）
 
 #### 1. `取插件信息(ctx)` — 探测可用性与版本
 
@@ -394,7 +423,7 @@ if (v.http === 200) {
 
 > ⚠️ 这两个接口必须 `await`（返回 Promise）；其余 19 个是同步接口。
 
-### 五、失败处理与降级策略
+### 六、失败处理与降级策略
 
 所有接口**不抛异常**，但调用方仍应做完整降级：
 
@@ -428,7 +457,7 @@ if (!r) {
 | `http:429` | 星甲内部异常 / 限流 | 降级或稍后重试 |
 | 主版本不匹配 | 星甲升级到 2.x | 按新文档适配，不要硬调 |
 
-### 六、实现位置与版本演进
+### 七、实现位置与版本演进
 
 - 实现：`lib/api/bridge.mjs`；由 `index.mjs` **显式导出**（不要依赖 `export *` 的偶然导出）。
 - 契约常量：`跨插件接口版本`，当前 `2.0.0`。
@@ -439,6 +468,163 @@ if (!r) {
 - 1.1.0：新增 `http` 字段与 10 个只读接口（`ok` 同时保留）。
 - 2.0.0：**移除 `ok` 字段**（无调用方）、新增视频解析接口与每分钟限流；**主版本变更，调用方必须改判 `http`**。
 - 新增接口只会加次版本号；**上表列出的接口签名在 1.x 内保持稳定**。
+
+
+### 八、详细 API 调用方法（含完整示例）
+
+> 这一节是**给别的插件作者看的实操手册**。前置条件：两个插件在同一个咔咔珂宿主下、同一账号运行，星甲已 `loaded`。
+> 契约版本 `2.0.0`：**没有 `ok` 字段**，一律用 `http` 判断；视频解析是**唯一需要 `await`** 的接口。
+
+#### 7.1 三步固定套路
+
+```js
+// ① 拿接口（可能 undefined：星甲没装 / 没加载 / 加载顺序未完成）
+const xjyl = ctx.getPluginExports?.("GF-plugin-xjyl");
+if (!xjyl) return;
+
+// ② 版本门禁（主版本不同 => 契约不兼容，不要硬调）
+if (String(xjyl.跨插件接口版本 || "").split(".")[0] !== "2") return;
+
+// ③ 传你自己的 ctx（不要构造假 ctx，bridge 会按 data/<账号>/GF-plugin-xjyl 自动定位）
+const r = xjyl.取玩家属性(ctx, openid);
+```
+
+#### 7.2 同步接口：查玩家 → 发消息（完整可运行）
+
+```js
+export async function plugin_onmessage(ctx, event) {
+  const openid = event.author?.user_openid;
+  if (!openid) return;
+
+  const xjyl = ctx.getPluginExports?.("GF-plugin-xjyl");
+  if (!xjyl || String(xjyl.跨插件接口版本 || "").split(".")[0] !== "2") {
+    await ctx.actions.call(`/v2/users/${openid}/messages`, {
+      msg_type: 0, content: "星甲数据暂不可用，请稍后再试"
+    });
+    return;
+  }
+
+  // 同步接口：直接调用，返回值不是 Promise
+  const r = xjyl.取玩家属性(ctx, openid);   // 60 次/分
+  if (r.http === 400) {                     // 业务上没有：未开号 / 参数错
+    await ctx.actions.call(`/v2/users/${openid}/messages`, {
+      msg_type: 0, content: "你还没玩过星甲，先去开号吧"
+    });
+    return;                                  // 注意：400 不要重试
+  }
+  if (r.http === 429) {                     // 系统错误 / 超限
+    console.warn("[my-plugin] 稍后重试：", r.原因);
+    return;
+  }
+  // 只有 200 才消费数据
+  const text = `战力 ${r.战力} · Lv.${r.等级} · 星羽 ${r.星羽}`;
+  await ctx.actions.call(`/v2/users/${openid}/messages`, { msg_type: 0, content: text });
+}
+```
+
+#### 7.3 异步接口：视频解析（重点，**必须 await**）
+
+视频解析要请求外部站点，所以是异步的，且限流最严（**10 次/分**）。
+
+```js
+export async function 解析并发图(ctx, event) {
+  const 链接 = 从消息里提取链接(event);      // 你自己的提取逻辑
+  if (!链接) return;
+
+  const xjyl = ctx.getPluginExports?.("GF-plugin-xjyl");
+  if (!xjyl || String(xjyl.跨插件接口版本 || "").split(".")[0] !== "2") return;
+
+  // 第一步：纯本地识别平台（不发网络请求，但同样计入 10 次/分）
+  const p = await xjyl.识别视频平台(ctx, 链接);
+  if (p.http === 400) {
+    await ctx.actions.call(消息路径(event), { msg_type: 0, content: "这个链接不是支持的视频平台" });
+    return;
+  }
+  if (p.http === 429) { console.warn("平台识别超限：", p.原因); return; }
+  console.log("识别到平台：", p.平台, p.平台名);   // 如 blbl / B站
+
+  // 第二步：真正解析（会请求目标站点）
+  const v = await xjyl.解析视频链接(ctx, 链接);
+  if (v.http === 400) {
+    // 未识别平台 / 作品删除 / 需登录 / 网络不通 —— 都是业务失败，不要重试
+    await ctx.actions.call(消息路径(event), { msg_type: 0, content: "解析失败：" + v.原因 });
+    return;
+  }
+  if (v.http === 429) {
+    // 超过 10 次/分钟 —— 稍后重试，别当成"没有视频"
+    await ctx.actions.call(消息路径(event), { msg_type: 0, content: "解析太频繁了，稍后再试" });
+    return;
+  }
+
+  // 200：字段按需取，多数平台都有标题/作者/封面
+  const 文本 = [
+    "标题：" + v.标题,
+    "作者：" + (v.作者 || "未知"),
+    "时长：" + (v.时长 || "未知"),
+    "直链：" + (v.视频链接 || "（无直链，可能是图文动态）")
+  ].filter(Boolean).join("\n");
+  await ctx.actions.call(消息路径(event), { msg_type: 0, content: 文本 });
+
+  // 有封面就发图片消息（msg_type=7 富媒体需先上传，按你宿主的方式处理）
+  if (v.封面) console.log("封面地址：", v.封面);
+  if (v.图片 && v.图片.length) console.log("图文图片：", v.图片);
+}
+```
+
+**视频解析返回字段（`http:200` 时）**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `平台` | string | `blbl`/`dy`/`xhs`/`ks`/`yt`/`tt`/`x`/`tg`/`pan` |
+| `标题` / `作者` | string | 多数平台有；图文动态可能为空 |
+| `封面` | string | 封面图 URL，可能为空 |
+| `视频链接` | string | 可播放直链，可能为空（图文/网盘无直链） |
+| `图片` | string[] | 图文动态的图片列表 |
+| `描述` | string | 简介 / 无直链时的说明 |
+| `时长` | number\|null | 秒，部分平台不返回 |
+
+> 支持平台：B站 / 抖音 / 小红书 / 快手 / TikTok / YouTube / X / Telegram / 网盘。
+> 网盘链接只做识别与说明，不提供直链（需客户端打开）。
+
+#### 7.4 状态码速查（务必按此分支）
+
+```js
+const r = await 任意接口(...);   // 同步接口不用 await
+switch (r.http) {
+  case 200: /* 成功，用 r.字段 */ break;
+  case 400: /* 业务上没有 / 参数错 —— 提示用户，不要重试 */ break;
+  case 429: /* 系统异常或调用超限 —— 降级或稍后重试 */ break;
+  default:  /* 理论不会发生，按失败兜底 */ break;
+}
+```
+
+#### 7.5 组合查询：一次拿多维数据
+
+```js
+const openid = event.author.user_openid;
+const 战力 = xjyl.取玩家属性(ctx, openid);        // 60/分
+const 职业 = xjyl.取玩家职业(ctx, openid);        // 60/分，未转职 → 400
+const 背包 = xjyl.取玩家背包(ctx, openid);        // 30/分
+const 今日 = xjyl.取今日进度(ctx, openid);        // 30/分
+
+const 文本 = [
+  "战力：" + (战力.http === 200 ? 战力.战力 : "未开号"),
+  "职业：" + (职业.http === 200 ? 职业.职业 : "未转职"),
+  "背包：" + (背包.http === 200 ? 背包.数量 + " 件" : "-"),
+  "今日探索：" + (今日.http === 200 ? (今日.进度.探索 || 0) + " 次" : "-")
+].join("\n");
+```
+
+#### 7.6 常见坑
+
+| 坑 | 正确做法 |
+| --- | --- |
+| 把视频接口当同步用（忘了 `await`） | 拿到的是 Promise，`r.http` 是 `undefined` → 必须 `await` |
+| 对 `400` 做重试 | 400 是"业务上没有"（未开号/未转职/链接不支持），重试无用 |
+| 老代码用 `r.ok` | 2.0.0 已移除，一律改 `r.http === 200` |
+| 传自己构造的假 ctx / 猜星甲路径 | 直接传你的 `ctx`，bridge 自动定位数据目录 |
+| 只取一次 `getPluginExports` 就永久缓存 | 宿主刚启动可能还没加载星甲，要延迟重试 |
+
 
 ## 🧩 代码结构
 
