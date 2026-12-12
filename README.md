@@ -1,6 +1,6 @@
 # 星甲娱乐（GF-plugin-xjyl）· QQ 官方机器人娱乐插件
 
-![版本](https://img.shields.io/badge/version-3.5.5--rc.11-blue.svg)
+![版本](https://img.shields.io/badge/version-3.5.5--rc.12-blue.svg)
 ![框架](https://img.shields.io/badge/框架-咔咔珂%20kakake-0f766e.svg)
 ![平台](https://img.shields.io/badge/platform-QQ%20Official%20Bot-green.svg)
 ![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)
@@ -10,14 +10,14 @@
 
 | 我想… | 直达 |
 | --- | --- |
-| 安装 / 更新插件 | [📦 下载与安装](#-下载与安装) · [✅ 兼容性](#-兼容性) · [🔄 自动更新](#-插件自动更新) |
-| 看有什么玩法 / 指令 | [✨ 功能](#-功能) |
-| 登录网页控制台 | [⚙️ 配置弹窗](#️-插件配置弹窗) · [🔐 忘记密码](#-忘记密码--被锁死了怎么办) |
-| 查数据 / 日志在哪 | [📊 数据与日志](#-数据与日志) · [🔌 后端接口](#-后端接口) |
-| **别的插件调用星甲数据** | [🧩 跨插件调用接口](#-跨插件调用接口同宿主插件互调) · [📘 详细调用方法](#-详细-api-调用方法含完整示例) |
-| 排查问题 / 看版本变更 | [更新记录](#-更新记录) · [授权与二次分发](#-授权与二次分发) |
+| 安装 / 更新插件 | [📦 下载与安装](#install) · [✅ 兼容性](#compat) · [🔄 自动更新](#autoupdate) |
+| 看有什么玩法 / 指令 | [✨ 功能](#features) |
+| 登录网页控制台 | [⚙️ 配置弹窗](#console) · [🔐 忘记密码](#forgotpwd) |
+| 查数据 / 日志在哪 | [📊 数据与日志](#data) · [🔌 后端接口](#backend) |
+| **别的插件调用星甲数据** | [🧩 跨插件调用接口](#crossapi) · [📘 详细调用方法](#apidetail) |
+| 排查问题 / 看版本变更 | [更新记录](#changelog) · [授权与二次分发](#license) |
 
-> 💡 跨插件开发者请直接看 **[📘 详细 API 调用方法](#-详细-api-调用方法含完整示例)**：含同步 / 异步（视频解析）完整可运行示例、状态码与限流处理。
+> 💡 跨插件开发者请直接看 **[📘 详细 API 调用方法](#apidetail)**：含同步 / 异步（视频解析）完整可运行示例、状态码与限流处理。
 
 **星甲娱乐**（插件 ID `GF-plugin-xjyl`）是运行在 **[咔咔珂（kakake）](https://github.com/tc-404/kakake)** 上的 **QQ 官方机器人娱乐插件**：
 副本 / BOSS / 农场 / 药园 / 宠物 / 经济 / 群管 / 网页控制台，玩法全、指令多，数据和日志全部落在插件自己的目录里。
@@ -30,6 +30,8 @@
 >
 > 本仓库**不接收 PR，提交会被直接关闭**。有问题请提交 **issue**（Bug 用「反馈 Bug」模板，点子用「功能建议」模板）。
 > 原因：插件自动更新会**验证官方签名**，发布包必须由维护者签发；接受外部 PR 会破坏这条信任链。详见 [贡献指南](.github/CONTRIBUTING.md)。
+
+<a id="install"></a>
 
 ## 📦 下载与安装
 
@@ -71,6 +73,8 @@ git clone https://github.com/3671656786/GF-plugin-xjyl.git kakake/plugins/GF-plu
 
 > 目录名**必须**是 `GF-plugin-xjyl`：框架按前缀识别插件类型，目录名就是插件 ID，同时决定数据目录 `data/<AppID>/GF-plugin-xjyl/`。改名会让已有玩家数据、密码、设置全部对不上。
 
+<a id="compat"></a>
+
 ## ✅ 兼容性
 
 | 项 | 要求 |
@@ -82,6 +86,8 @@ git clone https://github.com/3671656786/GF-plugin-xjyl.git kakake/plugins/GF-plu
 | 运行时依赖 | **Sharp 由宿主统一提供**，插件不自带。今日运势图片卡 / 运行状态图片需要它；未安装时自动退回文字，其他玩法不受影响 |
 | 数据包 | 3.5.0 起代码包与数据包分离；3.5.4 起**所有非文本文件**都在数据包 |
 | 版本规则 | 3.5.0 起支持预发布（`vX.Y.Z-rc.N`）与正式版；**3.5.0 起在线更新不支持回退**（代码包），需降级请手动装旧包 |
+
+<a id="features"></a>
 
 ## ✨ 功能
 
@@ -103,6 +109,8 @@ git clone https://github.com/3671656786/GF-plugin-xjyl.git kakake/plugins/GF-plu
 - **连续错误锁定**：同一 IP 连续 3 次错误 → 锁 24 小时；可在控制台「系统设置」或插件配置里解锁
 - 登录令牌默认 7 天有效；改密码后其他设备立即掉线
 
+<a id="autoupdate"></a>
+
 ## 🔄 插件自动更新
 
 「系统设置 → 插件更新」面板可检查/安装正式版或预发布版：
@@ -116,6 +124,8 @@ git clone https://github.com/3671656786/GF-plugin-xjyl.git kakake/plugins/GF-plu
 - **不支持回退**：低于当前版本会被拒绝（代码包）
 - **预发布每次确认**：安装 rc 版本每次都要额外确认风险，不缓存同意
 
+<a id="console"></a>
+
 ## ⚙️ 插件配置弹窗
 
 控制台插件列表点「插件配置」，可直接改（保存即生效，不重载）：
@@ -128,12 +138,16 @@ git clone https://github.com/3671656786/GF-plugin-xjyl.git kakake/plugins/GF-plu
 | 常驻公告 | 每条消息底部灰字，留空关闭；最多显示 5 行 |
 | 控制台解锁IP | 填 IP 解锁单个，填 `*` 解锁全部；保存后登录时自动清锁 |
 
+<a id="forgotpwd"></a>
+
 ## 🔐 忘记密码 / 被锁死了怎么办
 
 1. **首选**：控制台插件列表 →「插件配置」，用「控制台解锁IP」和「控制台密码」两项，不需要进控制台。
 2. **忘记密码且进不去配置**：删掉 `data/<AppID>/GF-plugin-xjyl/config.json` 里的「控制台密码」键（或整个文件后重载），会恢复初始密码 `12345678`，所有登录同时失效。
 3. **IP 被锁**：插件配置填该 IP（或 `*`）保存；或删 `data/<AppID>/GF-plugin-xjyl/系统/控制台登录锁定.json` 后重载。
 4. 登录/锁定事件写在 `data/<AppID>/GF-plugin-xjyl/log/控制台登录.jsonl`，可直接查看。
+
+<a id="data"></a>
 
 ## 📊 数据与日志
 
@@ -153,6 +167,8 @@ git clone https://github.com/3671656786/GF-plugin-xjyl.git kakake/plugins/GF-plu
 | `系统/更新缓存-*.json` 以外的 `系统/` 文件 | 进度、令牌等运行状态 |
 
 > 自带静态资源在**插件目录**的 `data/默认资源/`（不在玩家数据目录）：`text/*.json` 是题库/运势文案，在代码包；`image/`、`running_status_image/` 等图片在数据包。
+
+<a id="backend"></a>
 
 ## 🔌 后端接口
 
@@ -179,6 +195,8 @@ git clone https://github.com/3671656786/GF-plugin-xjyl.git kakake/plugins/GF-plu
 | 设置 | `GET /config`、`POST /config`、`GET /owners`、`POST /owners` |
 | 更新 | `GET /update/status`、`POST /update/check`、`POST /update/install`、`POST /update/data`、`POST /update/source` |
 | 系统 | `GET /sharp`、`GET /commands`、`GET /logs`、`POST /system/cleanup` |
+
+<a id="crossapi"></a>
 
 ## 🧩 跨插件调用接口（同宿主插件互调）
 
@@ -470,6 +488,8 @@ if (!r) {
 - 新增接口只会加次版本号；**上表列出的接口签名在 1.x 内保持稳定**。
 
 
+<a id="apidetail"></a>
+
 ### 八、详细 API 调用方法（含完整示例）
 
 > 这一节是**给别的插件作者看的实操手册**。前置条件：两个插件在同一个咔咔珂宿主下、同一账号运行，星甲已 `loaded`。
@@ -636,9 +656,13 @@ const 文本 = [
 - `webui/`：网页控制台（React 远程模块）。
 - `data/默认资源/`：自带资源（文本在代码包，图片在数据包）。
 
+<a id="changelog"></a>
+
 ## 🔄 更新记录
 
 见 [更新公告.md](更新公告.md) 与 [插件文档.md](插件文档.md) 内的更新公告，或 GitHub Releases。
+
+<a id="license"></a>
 
 ## 📄 授权与二次分发
 
