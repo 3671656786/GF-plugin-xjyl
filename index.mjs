@@ -1,4 +1,4 @@
-// GF-plugin-xjyl（星甲娱乐）v3.5.7-rc.21 —— 装配入口：只做模块加载与导出，具体实现见 lib/。
+// GF-plugin-xjyl（星甲娱乐）v3.5.7-rc.22 —— 装配入口：只做模块加载与导出，具体实现见 lib/。
 // build: 2026-12-18T10:52:20.237Z · stamp v1797591139340
 export * from "./lib/core/base.mjs?v=v1797591139340";
 export * from "./lib/core/util.mjs?v=v1797591139340";
