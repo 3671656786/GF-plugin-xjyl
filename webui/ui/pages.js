@@ -1739,6 +1739,12 @@ function Settings({ api, toast }) {
   const [令牌状态, set令牌状态] = useState({ 已设置: false, 展示: "" });
   const [令牌busy, set令牌busy] = useState(false);
   const [令牌结果, set令牌结果] = useState("");
+  // 3.5.9-rc.1：解析接口（ParseFlow）密钥 / 地址 —— 密钥不回显明文
+  const [解析钥输入, set解析钥输入] = useState("");
+  const [解析钥可见, set解析钥可见] = useState(false);
+  const [解析钥状态, set解析钥状态] = useState({ 已设置: false, 展示: "" });
+  const [解析钥busy, set解析钥busy] = useState(false);
+  const [解析钥结果, set解析钥结果] = useState("");
   const [sharp, setSharp] = useState(null);   // 3.3.39：只读检测宿主 sharp
 
   const load = useCallback(() => {
@@ -1751,6 +1757,10 @@ function Settings({ api, toast }) {
         set令牌状态({
           已设置: !!(d && d.GitHub令牌已设置),
           展示: String((d && d.GitHub令牌展示) || "")
+        });
+        set解析钥状态({
+          已设置: !!(d && d.解析接口密钥已设置),
+          展示: String((d && d.解析接口密钥展示) || "")
         });
       })
       .catch((e) => setErr(e && e.message ? e.message : String(e)))
@@ -1809,6 +1819,51 @@ function Settings({ api, toast }) {
       })
       .catch((e) => set令牌结果("❌ 保存失败：" + (e && e.message ? e.message : String(e))))
       .finally(() => set令牌busy(false));
+  };
+
+  // 3.5.9-rc.1：保存解析接口地址 + 密钥（密钥留空 = 不修改；清除走清除按钮）
+  const saveParseApi = () => {
+    const v = String(解析钥输入 || "").trim();
+    if (v && !/^apk_\S{4,}$/.test(v)) {
+      set解析钥结果("❌ 密钥格式不对：应以 apk_ 开头（ParseFlow 用户中心 → API 密钥）");
+      return;
+    }
+    const 地址 = String((conf && conf.解析接口地址) || "").trim() || "https://api.xiaoxiaoqi.xyz";
+    set解析钥busy(true);
+    set解析钥结果("");
+    const body = { 解析接口地址: 地址 };
+    if (v) body.解析接口密钥 = v;
+    api
+      .post("/config", body)
+      .then((d) => {
+        if (d && d.配置) setConf(d.配置);
+        const 展示 = d && d.解析接口密钥已设置 ? String(d.解析接口密钥展示 || "") : (v ? v.slice(0, 6) + "…" + v.slice(-4) : 解析钥状态.展示);
+        set解析钥状态({ 已设置: !!(d && d.解析接口密钥已设置) || (!d && !!v), 展示: 展示 });
+        set解析钥输入("");
+        set解析钥可见(false);
+        set解析钥结果(v ? "✅ 解析接口地址与密钥已保存" : "✅ 解析接口地址已保存");
+        toast(v ? "解析接口密钥已保存" : "解析接口地址已保存");
+      })
+      .catch((e) => set解析钥结果("❌ 保存失败：" + (e && e.message ? e.message : String(e))))
+      .finally(() => set解析钥busy(false));
+  };
+
+  const clearParseApi = () => {
+    const 地址 = String((conf && conf.解析接口地址) || "").trim() || "https://api.xiaoxiaoqi.xyz";
+    set解析钥busy(true);
+    set解析钥结果("");
+    api
+      .post("/config", { 解析接口地址: 地址, 解析接口密钥: "" })
+      .then((d) => {
+        if (d && d.配置) setConf(d.配置);
+        set解析钥状态({ 已设置: false, 展示: "" });
+        set解析钥输入("");
+        set解析钥可见(false);
+        set解析钥结果("🧹 已清除解析接口密钥（发 `星甲解析` 会提示未配置）");
+        toast("已清除解析接口密钥");
+      })
+      .catch((e) => set解析钥结果("❌ 清除失败：" + (e && e.message ? e.message : String(e))))
+      .finally(() => set解析钥busy(false));
   };
 
   const modes = ["markdown", "text", "image"];
@@ -1925,6 +1980,64 @@ function Settings({ api, toast }) {
               "不填时匿名额度 60 次/小时；填了提升到 5000 次/小时。令牌只存本机、只用于查版本。"
             ),
             令牌结果 ? h("p", { className: "xjl-hint", style: { marginTop: 6 } }, 令牌结果) : null
+          ),
+          h(
+            "div",
+            { className: "xjl-card" },
+            h("h3", null, "解析接口（视频解析 · ParseFlow）"),
+            h("p", { className: "xjl-hint", style: { margin: "0 4px 8px" } },
+              "视频/图文解析默认走 ParseFlow 接口；旧版解析可在群里由群主/管理员/主人发「星甲开启旧版解析」手动开启。"),
+            h(
+              "div",
+              { className: "xjl-kv" },
+              h("div", null, h("span", null, "密钥状态"), h("b", null, 解析钥状态.已设置 ? "✅ 已配置 " + 解析钥状态.展示 : "⚠️ 未配置"))
+            ),
+            h("h3", { style: { marginTop: 12 } }, "接口地址"),
+            h("input", {
+              className: "xjl-input",
+              type: "text",
+              placeholder: "https://api.xiaoxiaoqi.xyz",
+              value: String((conf && conf.解析接口地址) || ""),
+              onChange: (e) => set("解析接口地址", e.target.value)
+            }),
+            h("h3", { style: { marginTop: 12 } }, "接口密钥"),
+            h(
+              "div",
+              { style: { display: "flex", gap: 8, alignItems: "center" } },
+              h("input", {
+                className: "xjl-input",
+                type: 解析钥可见 ? "text" : "password",
+                placeholder: 解析钥状态.已设置 ? "已保存 " + 解析钥状态.展示 + "（留空不动，输入新的可替换）" : "apk_… 粘贴 ParseFlow API 密钥",
+                value: 解析钥输入,
+                onChange: (e) => set解析钥输入(e.target.value),
+                style: { flex: 1, minWidth: 0 }
+              }),
+              h(
+                "button",
+                { type: "button", className: "xjl-btn xjl-ghost xjl-sm", title: 解析钥可见 ? "隐藏" : "显示", onClick: () => set解析钥可见(!解析钥可见) },
+                解析钥可见 ? "隐藏" : "显示"
+              ),
+              h(
+                "button",
+                { type: "button", className: "xjl-btn xjl-primary", onClick: saveParseApi, disabled: 解析钥busy },
+                解析钥busy ? "保存中…" : "保存"
+              ),
+              解析钥状态.已设置
+                ? h(
+                    "button",
+                    { type: "button", className: "xjl-btn xjl-ghost xjl-sm", onClick: clearParseApi, disabled: 解析钥busy },
+                    "清除"
+                  )
+                : null
+            ),
+            h(
+              "p",
+              { className: "xjl-hint", style: { marginTop: 8 } },
+              "在 ParseFlow 用户中心 → API 密钥 创建（apk_ 开头）。也可在聊天里由主人发「星甲解析密钥 <apk_...>」设置，两处共用同一配置；密钥不会回传明文。",
+              h("br"),
+              "未配置密钥时接口解析会提示未配置；可改用群开关「星甲开启旧版解析」走旧版解析引擎。"
+            ),
+            解析钥结果 ? h("p", { className: "xjl-hint", style: { marginTop: 6 } }, 解析钥结果) : null
           ),
           h(
             "div",
