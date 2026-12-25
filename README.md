@@ -1,6 +1,6 @@
 # 星甲娱乐（GF-plugin-xjyl）· QQ 官方机器人娱乐插件
 
-![版本](https://img.shields.io/badge/version-3.5.8-blue.svg)
+![版本](https://img.shields.io/badge/version-3.5.9--rc.1-blue.svg)
 ![框架](https://img.shields.io/badge/框架-咔咔珂%20kakake-0f766e.svg)
 ![平台](https://img.shields.io/badge/platform-QQ%20Official%20Bot-green.svg)
 ![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)
@@ -94,7 +94,7 @@ git clone https://github.com/3671656786/GF-plugin-xjyl.git kakake/plugins/GF-plu
 - **战斗养成**：副本 / BOSS / 天下楼 / 转生 / 强化 / 装备词条 / 队伍 / 自动用药
 - **生活经营**：农场 / 菜地 / 药园 / 宠物 / 厨房 / 钓鱼 / 做菜 / 时空门
 - **经济系统**：星羽 / 星核 / 存款 / 银行 / 商店 / 交易行 / 联盟 / 股票 / 贷款 / 信用分 / 世界资金 / 赌场 / 转盘 / 抽卡
-- **社交娱乐**：婚姻 / 音乐点歌 / B 站等视频解析 / 超能力 / 今日运势 / 每日任务 / 骰子 / 军衔
+- **社交娱乐**：婚姻 / 音乐点歌 / 视频解析（默认 ParseFlow 接口解析，可切旧版解析） / 超能力 / 今日运势 / 每日任务 / 骰子 / 军衔
 - **管理**：群管 / 封禁 / 全服倍率 / 主人管理 / 管理日志 / 网页控制台 / 插件自动更新
 - **图片功能（3.5.4）**：群主/主人可开启，运行状态等界面用宿主 Sharp 渲染到背景图上（5 张随机取 1），以 md 内嵌图片发送
 
